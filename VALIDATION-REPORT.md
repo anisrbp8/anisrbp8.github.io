@@ -38,7 +38,7 @@ Toutes les pages disposent d’une canonique propre, de liens de langue récipro
 | `scripts/qa.py` | Vérification des paires de langues et de leurs canoniques, des pieds de page, du champ Objet et des destinations de confirmation. |
 | `scripts/accessibility/academic-home.cjs` | Trois publications, navigation entre résolutions, état de chaque bouton et région d’annonce. |
 | `scripts/accessibility/interaction.cjs` | Validation des champs, choix de l’objet et disponibilité du reçu après confirmation. |
-| `scripts/accessibility/ux.cjs` | Parcours entreprises, motifs du formulaire, copie des deux biographies et soumission sans JavaScript avec redirection simulée. |
+| `scripts/accessibility/ux.cjs` | Parcours entreprises, choix du motif, copie des biographies et envois sans JavaScript avec reçu Formspree ou redirection vers le site, simulés dans les deux langues. |
 | `scripts/accessibility/rgaa-documents.cjs` | En-têtes des tableaux d’accueil et usage des trois résolutions au clavier et au pointeur. |
 | `scripts/accessibility/rgaa-structure.cjs` | Extension du contrôle de structure aux 34 pages. |
 | `scripts/accessibility/rgaa-images-colours.cjs` | Contrôles visuels du formulaire avec son menu Objet. |
@@ -58,5 +58,5 @@ Toutes les pages disposent d’une canonique propre, de liens de langue récipro
 - Les contrôles Chromium couvrent notamment le parcours de l’accueil au formulaire, le choix manuel du motif sans JavaScript, les accordéons natifs, l’ouverture de la figure EEG, la fermeture par Échap, le retour du focus et les quatre biographies. Les tests d’envoi interceptent les requêtes dans le navigateur.
 - ORCID, HAL, Google Scholar et LinkedIn attendent les URL personnelles. Les deux accueils et les deux parcours contiennent chacun quatre commentaires `<!-- TODO: renseigner URL -->`. Les liens DBLP, ERUA et ResearchGate reprennent les identifiants du dépôt.
 - L’équipe pédagogique doit confirmer les dates exactes des stages, les jours d’alternance en M2 et les fenêtres de dépôt de l’année. Le stage de M1 est facultatif. Le stage de M2 dure au moins cinq mois. [Modalités à Paris 8](https://www.univ-paris8.fr/Stage-5614)
-- Le retour automatique sans JavaScript après un envoi réel dépend des réglages du compte Formspree. Les tests locaux vérifient les destinations transmises et les pages de réception dans les deux langues.
+- Le formulaire utilise la page de confirmation standard de Formspree pour les envois sans JavaScript. Les essais interceptent les requêtes et vérifient le retour par le navigateur depuis un reçu simulé, les deux valeurs de `_next` et les pages de confirmation locales.
 - Les critères RGAA 1.6 et 7.1 restent ouverts dans la déclaration provisoire. La validation complète avec les technologies d’assistance concernées est nécessaire avant de publier un nouveau taux.

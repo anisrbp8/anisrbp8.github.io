@@ -14,7 +14,9 @@ Site statique HTML/CSS/JavaScript. GitHub Pages : branche `main`, dossier racine
 ## Contact
 Les pages `contact.html` et `en/contact.html` utilisent Formspree en HTTPS pour transmettre les messages. L’adresse électronique destinataire n’est pas publiée dans le code. Les formulaires conservent des labels visibles, les champs obligatoires natifs, un champ honeypot anti-spam sans CAPTCHA et un message d’état accessible. Le motif du contact est un menu natif. Le paramètre facultatif `motif` le présélectionne. Sans JavaScript, le visiteur peut le choisir avant l’envoi en POST.
 
-Les formulaires transmettent `_language` et `_next`. Les destinations demandées sont `/merci.html` et `/en/thank-you.html`. Pour les formulaires à identifiant, le retour personnalisé dépend également des [réglages de redirection de Formspree](https://help.formspree.io/articles/form-and-project-settings/thank-you-redirect). Si les deux langues partagent une destination dans le tableau de bord, les [règles conditionnelles de Formspree](https://help.formspree.io/articles/advanced-features/form-rules) permettent de distinguer les retours lorsque le forfait les inclut. Avec JavaScript, le formulaire annonce le résultat sur place et propose le reçu dans la langue de la page après confirmation de l’envoi.
+Sans JavaScript, Formspree affiche sa page de confirmation standard. Le bouton Retour du navigateur ramène à la page Contact. Avec JavaScript, le formulaire annonce le résultat sur place et propose un lien vers la confirmation dans la langue du formulaire après un envoi réussi.
+
+Les formulaires transmettent `_language` et `_next`. Les destinations préparées sont `/merci.html` et `/en/thank-you.html`. Une redirection native vers le site nécessite une configuration côté Formspree. [Configurer une redirection](https://help.formspree.io/articles/form-and-project-settings/thank-you-redirect) · [Redirections conditionnelles](https://help.formspree.io/articles/advanced-features/form-rules)
 
 ## Vérification
 Exécuter `python scripts/qa.py` (Python standard, sans dépendance), puis ouvrir le site avec `python -m http.server 8000`.

@@ -202,19 +202,32 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     const target='https://anisrojbi.fr/'+receipt;
     assert.equal(await form.locator('[name=_next]').getAttribute('value'),target);
     const endpoint=await form.getAttribute('action');
-    let submission;
-    await page.route(endpoint,async route=>{
-     submission=new URLSearchParams(route.request().postData());
-     await route.fulfill({status:303,headers:{Location:base+'/'+receipt}});
-    });
-    await form.locator('[name=name]').fill('Local test');
-    await form.locator('[name=email]').fill('test@example.org');
-    await form.locator('[name=subject]').selectOption('entreprise');
-    await form.locator('[name=message]').fill('Intercepted in the browser.');
-    await form.locator('[type=submit]').press('Enter');
-    await page.waitForURL(base+'/'+receipt);
-    assert.equal(submission.get('_next'),target);
-    assert.equal(submission.get('subject'),'entreprise');
+    const contactURL=page.url();
+    assert.match(await form.locator('noscript').innerText(),en ? /Back button/ : /bouton Retour/);
+    // The standard provider receipt is the current configuration. Also exercise
+    // the local destination requested by _next if a redirect is enabled later.
+    for(const localRedirect of [false,true]){
+     let submission;
+     await page.route(endpoint,async route=>{
+      submission=new URLSearchParams(route.request().postData());
+      if(localRedirect) await route.fulfill({status:303,headers:{Location:base+'/'+receipt}});
+      else await route.fulfill({status:200,contentType:'text/plain',body:'Simulated provider receipt'});
+     },{times:1});
+     await form.locator('[name=name]').fill('Local test');
+     await form.locator('[name=email]').fill('test@example.org');
+     await form.locator('[name=subject]').selectOption('entreprise');
+     await form.locator('[name=message]').fill('Intercepted in the browser.');
+     await form.locator('[type=submit]').press('Enter');
+     await page.waitForURL(localRedirect ? base+'/'+receipt : endpoint);
+     assert.equal(submission.get('_language'),en ? 'en' : 'fr');
+     assert.equal(submission.get('_next'),target);
+     assert.equal(submission.get('subject'),'entreprise');
+     if(!localRedirect){
+      await page.goBack();
+      assert.equal(page.url(),contactURL);
+      assert.ok(await form.isVisible());
+     }
+    }
     assert.ok(await page.locator('main a[href="index.html"]').first().isVisible());
     assert.ok(await page.locator('main a[href="contact.html"]').last().isVisible());
    });await ctx.close();
