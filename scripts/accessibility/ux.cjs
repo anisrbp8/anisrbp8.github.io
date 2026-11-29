@@ -155,7 +155,7 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     const table=page.locator('.placement-table');
     assert.equal(await table.locator('thead th[scope=col]').count(),4);
     assert.equal(await table.locator('tbody th[scope=row]').count(),4);
-    await page.getByRole('link',{name:en?'Recruit a student or propose a project':'Recruter ou proposer un projet',exact:true}).press('Enter');
+    await page.getByRole('link',{name:en?'Offer a placement or a student project':'Proposer une mission au master',exact:true}).press('Enter');
     const select=page.getByRole('combobox',{name:en?/Subject/:/Objet/});
     assert.equal(await select.inputValue(),'entreprise');
     const proposal=page.locator('#request-type');

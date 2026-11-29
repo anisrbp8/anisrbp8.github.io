@@ -216,7 +216,7 @@ def create_docx(source, stem, language, title, work_dir, edition):
             paragraph = document.add_paragraph(style=f"Heading {element.name[1]}")
             for child in element.children:
                 inline(paragraph, child, base_url, element.get("lang", language), bold=True)
-            if is_cv and text in ("Recherche", "Research", "Publications récentes sélectionnées", "Selected recent publications"):
+            if is_cv and element.get("id") in ("recherche", "research", "publications"):
                 paragraph.paragraph_format.page_break_before = True
         elif element.name in ("ul", "ol"):
             for item in element.find_all("li", recursive=False):

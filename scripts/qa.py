@@ -145,7 +145,9 @@ for p,page in parsed.items():
  if len(set(page.ids))!=len(page.ids):issues.append([rel,'Duplicate IDs'])
  if '.example' in text or 'data-netlify' in text:issues.append([rel,'Stale deployment configuration'])
  if not re.search(r'<title>[^<]+</title>',text):issues.append([rel,'Missing title'])
- if re.search(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}',text):issues.append([rel,'Public receiving email in HTML'])
+ addresses=re.findall(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}',text)
+ if any(address not in {'nom@example.org','name@example.org'} for address in addresses):
+  issues.append([rel,'Public receiving email in HTML'])
  for ref in page.refs:
   u=urlsplit(ref)
   if u.scheme and u.scheme not in ('http','https'):continue
