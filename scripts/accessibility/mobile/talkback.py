@@ -267,9 +267,9 @@ def tapdemo(en):
     d='EN' if en else 'FR'
     inspect(d+' house description','#demo-description',['house','roof','door'] if en else ['maison','toit','porte'])
     inspect(d+' scientific demo graphic','.granularity-image',['house'] if en else ['maison'])
-    inspect(d+' current detail level','#granularity-level',['detail'] if en else ['détail'])
-    sample(d+' coarse level and live output',lambda:select_key('#granularity-level','KEYCODE_MOVE_HOME'),['8','blocks'] if en else ['8','blocs'])
-    sample(d+' fine level and live output',lambda:select_key('#granularity-level','KEYCODE_MOVE_END'),['32','blocks'] if en else ['32','blocs'])
+    inspect(d+' current detail level','[data-demo-level="16"]',['16'])
+    sample(d+' coarse level and live output',lambda:touchActivate('[data-demo-level="8"]'),['8','blocks'] if en else ['8','blocs'])
+    sample(d+' fine level and live output',lambda:touchActivate('[data-demo-level="32"]'),['32','blocks'] if en else ['32','blocs'])
 def journey(en):
     pre='en/' if en else ''; d='EN' if en else 'FR'
     goto(pre+'contact.html')
@@ -286,7 +286,7 @@ def journey(en):
         sample(d+' reading preferences status',lambda:touchActivate('#reading-space'),['preferences','applied'] if en else ['préférences','appliquées'])
         touchActivate('#reading-reset')
     # Only the local test receiver is ever used, regardless of the UI outcome.
-    read("""(()=>{const f=document.querySelector('form[data-contact-form]');f.action='/_test/rejected';for(const [n,v] of Object.entries({name:'Test',email:'test@example.org',subject:'Test',message:'Test local'})){f.elements[n].value=v;f.elements[n].dispatchEvent(new Event('input',{bubbles:true}));}return f.action;})()""")
+    read("""(()=>{const f=document.querySelector('form[data-contact-form]');f.action='/_test/rejected';for(const [n,v] of Object.entries({name:'Test',email:'test@example.org',subject:'autre',message:'Test local'})){f.elements[n].value=v;f.elements[n].dispatchEvent(new Event('input',{bubbles:true}));}return f.action;})()""")
     sample(d+' local service field-error announcement',lambda:touchActivate('button[type=submit]'),['correct','fields'] if en else ['corrigez','champs'],lambda:read('document.querySelector("#contact-email").getAttribute("aria-invalid")==="true"'))
     read("""(()=>{const f=document.querySelector('form[data-contact-form]');f.action='/_test/accepted';f.elements.email.value='corrected@example.org';f.elements.email.dispatchEvent(new Event('input',{bubbles:true}));return f.action;})()""")
     sample(d+' locally intercepted successful contact status',lambda:touchActivate('button[type=submit]'),['message','sent'] if en else ['message','envoyé'])

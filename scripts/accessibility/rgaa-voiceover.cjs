@@ -45,7 +45,7 @@ function instrument() {
       return state(selector);
     }
     if (action === 'populate') {
-      const data = { name: 'Test', email: 'test@example.org', subject: 'A11y', message: 'Local test only.' };
+      const data = { name: 'Test', email: 'test@example.org', subject: 'autre', message: 'Local test only.' };
       for (const [name, value] of Object.entries(data)) {
         const field = node.elements.namedItem(name); field.value = value;
         field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -226,8 +226,9 @@ async function audit(en) {
     const desc=[graphic,more,await speak('describeItem')].join(' | ');
     check('Title of the displayed graphic',desc,[en?/synthetic house image/:/image synthetique de maison/],(await state('.granularity-image')).visible);
     check('Roof and door opening in description',desc,[en?/triangular roof/:/toit triangulaire/,en?/door/:/porte/]);
-    const select='#granularity-level'; check('Level label and role',await focus(select),[/detail|level/,/menu|combo|liste|pop up/]);
-    const speech=await capture(()=>action('select',select,'32'));
+    const fine='[data-demo-level="32"]';
+    check('Resolution button name and role',await focus(fine),[/32/,/button|bouton/]);
+    const speech=await key('Space');
     check('Changed grid status',speech,[/32/,/cellul|cells/],(await state('[data-granularity-demo]')).grid==='32');
   });
   await checkPage(pubs,'Filters and citation',async check=>{

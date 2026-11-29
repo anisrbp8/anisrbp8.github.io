@@ -140,10 +140,11 @@ async function auditLanguage(en) {
     record('NVDA graphic command reads the house title', graphicSpeech, await graphic.isVisible(), en ? /synthetic house image/ : /image synthetique de maison/);
     record('Graphic conveys the triangular roof and door opening', graphicSpeech, true,
       t => en ? /triangular roof/.test(normalize(t)) && /door/.test(normalize(t)) : /toit triangulaire/.test(normalize(t)) && /porte/.test(normalize(t)));
-    const select = page.locator('#granularity-level');
-    const selectName = await nameAtFocus(select);
-    record('Level selector has a name and role', selectName, await select.isVisible(), t => /detail|level/.test(normalize(t)) && /liste|combo|menu/.test(normalize(t)));
-    const status = await spokenDuring(() => select.selectOption('32'));
+    const fine = page.locator('[data-demo-level="32"]');
+    const name = await nameAtFocus(fine);
+    record('Resolution button has a name and role', name, await fine.isVisible(),
+      t => /32/.test(t) && /button|bouton/.test(normalize(t)));
+    const status = await spokenDuring(() => fine.press('Space'));
     record('Updated grid dimensions and cell count announced', status, await page.locator('[data-granularity-demo]').getAttribute('data-grid-size') === '32', t=>/32/.test(normalize(t)) && /cellul|cells/.test(normalize(t)));
   });
   await scenario(publications, 'Filters, counts and citation copying', async record => {
@@ -186,7 +187,7 @@ async function auditLanguage(en) {
     const invalid = await key('Enter');
     await nvda.perform(commands.reportCurrentFocus, {capture:true});
     record('Missing field and associated error', invalid + ' | ' + await nvda.lastSpokenPhrase(), await focusIs(name) && await name.getAttribute('aria-invalid')==='true', /obligatoire|required|invalide|invalid/);
-    await name.fill('Test'); await email.fill('test@example.org'); await form.locator('[name=subject]').fill('Test'); await message.fill('Essai local.');
+    await name.fill('Test'); await email.fill('test@example.org'); await form.locator('[name=subject]').selectOption('autre'); await message.fill('Essai local.');
     const status = form.locator('[data-form-status]');
     networkMode = 'failure'; await nameAtFocus(submit);
     const failed = await key('Enter');

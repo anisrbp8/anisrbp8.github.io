@@ -148,15 +148,47 @@
   window.addEventListener('hashchange',revealHash);
   document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&cards.some(c=>'#'+c.id===a.getAttribute('href')&&c.hidden))showAll();});
   update();
-  cards.forEach(card=>{
-    const citation=card.querySelector('[data-citation]');if(!citation)return;
-    const button=document.createElement('button');button.type='button';button.className='button citation-copy';button.textContent=en?'Copy reference':'Copier la référence';
-    const feedback=document.createElement('p');feedback.className='copy-status';feedback.setAttribute('role','status');feedback.setAttribute('aria-atomic','true');
-    citation.after(button,feedback);
-    button.addEventListener('click',async()=>{
-      try{await navigator.clipboard.writeText(citation.textContent.trim());feedback.textContent=en?'Reference copied.':'Référence copiée.';}
-      catch{const range=document.createRange();range.selectNodeContents(citation);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);feedback.textContent=en?'Text selected. Copy it with your device’s copy command.':'Texte sélectionné. Utilisez la commande Copier de votre appareil.';}
+})();
+
+// Use the same clipboard fallback for publication references and media biographies.
+(() => {
+  const en = document.documentElement.lang === 'en';
+  const bindCopy = (button, source, status, message) => {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      status.textContent = '';
+      try {
+        await navigator.clipboard.writeText(source.textContent.trim());
+        status.textContent = message;
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = en ? 'Text selected. Copy it with your device’s copy command.'
+          : 'Texte sélectionné. Utilisez la commande Copier de votre appareil.';
+      }
     });
+  };
+  document.querySelectorAll('[data-publication] [data-citation]').forEach(citation => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button citation-copy';
+    button.textContent = en ? 'Copy reference' : 'Copier la référence';
+    const feedback = document.createElement('p');
+    feedback.className = 'copy-status';
+    feedback.setAttribute('role', 'status');
+    feedback.setAttribute('aria-atomic', 'true');
+    citation.after(button, feedback);
+    bindCopy(button, citation, feedback, en ? 'Reference copied.' : 'Référence copiée.');
+  });
+  const status = document.querySelector('[data-bio-status]');
+  document.querySelectorAll('[data-copy-bio]').forEach(button => {
+    const bio = document.getElementById(button.dataset.copyBio);
+    if (bio && status) {
+      bindCopy(button, bio, status, en ? 'Text copied to the clipboard.' : 'Texte copié dans le presse-papiers.');
+    }
   });
 })();
 
@@ -195,6 +227,7 @@
       if (longText) {
         const copy = longText.cloneNode(true);
         // Fragment links on the page must keep a single target when the dialog opens.
+        copy.removeAttribute('id');
         copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
         description.append(copy);
       }
@@ -263,6 +296,13 @@
   'use strict';
 
   document.querySelectorAll('form[data-contact-form]').forEach((form) => {
+    const subject = form.elements.namedItem('subject');
+    if (subject && !subject.value) {
+      const reason = new URLSearchParams(window.location.search).get('motif');
+      if ([...subject.options].some(option => option.value === reason)) subject.value = reason;
+    }
+    const receiptTemplate = form.querySelector('[data-receipt-template]');
+    let receipt;
     const status = form.querySelector('[data-form-status]');
     const alert = form.querySelector('[data-form-alert]');
     const submit = form.querySelector('button[type="submit"]');
@@ -299,7 +339,7 @@
 
     // Keep native validation, including the no-JavaScript fallback. Add persistent
     // text only after an invalid event, never on an untouched required field.
-    const fields = [...form.querySelectorAll('.form-field input, .form-field textarea')];
+    const fields = [...form.querySelectorAll('.form-field input, .form-field select, .form-field textarea')];
     const clearFieldError = (field) => {
       const id = field.id + '-error';
       document.getElementById(id)?.remove();
@@ -335,6 +375,7 @@
           alert.classList.remove('is-error');
         }
         if (!sending && status.classList.contains('is-success')) {
+          receipt?.remove();
           status.classList.remove('is-success');
           status.textContent = '';
         }
@@ -356,6 +397,7 @@
       alert.textContent = '';
       alert.classList.remove('is-error');
       status.classList.remove('is-success');
+      receipt?.remove();
       status.textContent = messages.sending;
       // Keep the button in the tab order; the sending flag also covers implicit submissions.
       submit.setAttribute('aria-disabled', 'true');
@@ -399,6 +441,10 @@
         if (!changed) form.reset();
         status.classList.add('is-success');
         status.textContent = changed ? messages.edited : messages.success;
+        if (receiptTemplate) {
+          receipt = receiptTemplate.content.firstElementChild.cloneNode(true);
+          receiptTemplate.after(receipt);
+        }
       } catch (error) {
         status.textContent = '';
         alert.classList.add('is-error');

@@ -126,9 +126,10 @@ async function exercise(){
       if(await page.locator('[data-contact-form]').count()){
        await page.locator('[data-contact-form] button[type=submit]').click();
        states[mode+'-errors']=await page.evaluate(measure);
-       for(const [field,value] of Object.entries({name:'Audit',email:'audit@example.invalid',subject:'RGAA',message:'Message de démonstration.'})){
+       for(const [field,value] of Object.entries({name:'Audit',email:'audit@example.invalid',message:'Message de démonstration.'})){
         await page.locator('#contact-'+field).fill(value);
        }
+       await page.locator('#contact-subject').selectOption('autre');
        // Responses below are intercepted in Chromium before the network.
        const endpoint='https://formspree.io/f/mwlpbykp';
        const submit=page.locator('[data-contact-form] button[type=submit]');

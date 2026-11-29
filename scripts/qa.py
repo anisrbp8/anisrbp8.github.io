@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import Counter
 import csv
 from html.parser import HTMLParser
-from urllib.parse import urlsplit, unquote
+from urllib.parse import urlsplit, unquote, parse_qs
 import json,re,xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
 ORIGIN='anisrojbi.fr'
@@ -12,6 +12,7 @@ class Page(HTMLParser):
  def __init__(self,text):
   super().__init__(convert_charrefs=True);self.ids=[];self.refs=[];self.h1=0;self.lang=None;self.issues=[];self.forms=0;self.labels=set();self.form_fields={};self.has_form_status=False
   self.in_footer=False;self.in_statement_link=False;self.footer_statement_labels=[]
+  self.canonicals=[];self.alternates={};self.footer_badges=[];self.footer_links=[];self.footer_text=[]
   self.feed(text)
   if self.forms:
    required={'name','email','subject','message'}
@@ -29,6 +30,12 @@ class Page(HTMLParser):
   if self.in_footer and tag=='a' and Path(urlsplit(a.get('href','')).path).name in {'accessibilite.html','accessibility.html'}:
    self.in_statement_link=True
    self.footer_statement_labels.append('')
+  if tag=='link' and a.get('rel')=='canonical':self.canonicals.append(a.get('href'))
+  if tag=='link' and a.get('rel')=='alternate' and a.get('hreflang'):
+   self.alternates.setdefault(a['hreflang'],[]).append(a.get('href'))
+  if self.in_footer and tag=='a':
+   self.footer_links.append(a.get('href',''))
+   if 'html-check' in a.get('class','').split():self.footer_badges.append(a.get('href',''))
   if tag=='html': self.lang=a.get('lang')
   if tag=='h1': self.h1+=1
   if 'id' in a:self.ids.append(a['id'])
@@ -40,13 +47,14 @@ class Page(HTMLParser):
    if method!='post':self.issues.append('Contact form must use POST')
   if tag=='label' and a.get('for'):self.labels.add(a['for'])
   if tag in {'input','textarea','select'} and a.get('name'):
-   self.form_fields[a['name']]={'id':a.get('id'),'required':'required' in a}
+   self.form_fields[a['name']]={'id':a.get('id'),'required':'required' in a,'value':a.get('value'),'tag':tag}
   if 'data-form-status' in a and a.get('role')=='status' and a.get('aria-live') in {'polite','assertive'}:self.has_form_status=True
   for key in ['href','src','action']:
    if a.get(key):self.refs.append(a[key])
   if a.get('srcset'):
    self.refs.extend(x.strip().split()[0] for x in a['srcset'].split(','))
  def handle_data(self,data):
+  if self.in_footer:self.footer_text.append(data)
   if self.in_statement_link:self.footer_statement_labels[-1]+=data
  def handle_endtag(self,tag):
   if tag=='a':self.in_statement_link=False
@@ -74,10 +82,10 @@ def audit_totals(pages):
 files=sorted(p for p in ROOT.rglob('*.html') if not any(x in {'node_modules','test-output','.git'} for x in p.parts));parsed={p:Page(p.read_text()) for p in files};issues=[];checks=0
 # The November matrix describes the 29 pages assessed at that date.
 # New pages still receive all live checks below.
-pages_since_audit = {'mentions-legales.html', 'en/legal-notice.html'}
+pages_since_audit = {'mentions-legales.html', 'en/legal-notice.html', 'merci.html', 'en/thank-you.html', 'en/404.html'}
 current_pages = {p.relative_to(ROOT).as_posix() for p in files}
 if not pages_since_audit <= current_pages:
-    raise ValueError('Missing bilingual legal notice')
+    raise ValueError('Missing a page added after the November audit')
 totals = audit_totals(current_pages - pages_since_audit)
 met = totals['C']
 applicable = met + totals['NC'] + totals['NT']
@@ -97,6 +105,36 @@ for name, result in statements.items():
         issues.append([name, 'The published result must agree with the audit matrix'])
 for p,page in parsed.items():
  rel=str(p.relative_to(ROOT));text=p.read_text()
+ public_path=rel.removesuffix('index.html') if p.name=='index.html' else rel
+ url='https://'+ORIGIN+'/'+public_path
+ if page.canonicals!=[url]:issues.append([rel,'Expected a single self-referencing canonical URL'])
+ if (set(page.alternates)!={'fr','en','x-default'} or any(len(v)!=1 for v in page.alternates.values())
+     or page.alternates.get(page.lang)!=[url] or page.alternates.get('x-default')!=page.alternates.get('en')):
+  issues.append([rel,'Incorrect language alternates or English default'])
+ else:
+  for lang in ('fr','en'):
+   alt=urlsplit(page.alternates[lang][0])
+   target=ROOT/alt.path.lstrip('/')
+   if target.is_dir():target=target/'index.html'
+   peer=parsed.get(target)
+   if alt.scheme!='https' or alt.netloc!=ORIGIN or not peer or peer.lang!=lang or peer.alternates!=page.alternates:
+    issues.append([rel,'Non-reciprocal alternate: '+lang])
+ badge=urlsplit(page.footer_badges[0]) if len(page.footer_badges)==1 else urlsplit('')
+ if badge.scheme!='https' or badge.netloc!='validator.w3.org' or badge.path!='/nu/' or parse_qs(badge.query)!={'doc':[url]}:
+  issues.append([rel,'Footer Nu badge must validate this page'])
+ en=page.lang=='en'
+ legal='legal-notice.html' if en else 'mentions-legales.html'
+ if sum(Path(urlsplit(link).path).name==legal for link in page.footer_links)!=1:
+  issues.append([rel,'Missing or duplicated legal notice link'])
+ home=parsed[ROOT / ('en/index.html' if en else 'index.html')]
+ prefix='Updated ' if en else 'Mise à jour en '
+ date=next((item for item in home.footer_text if item.startswith(prefix)),None)
+ if date is None or date not in page.footer_text:
+  issues.append([rel,'Footer update date differs from the home page'])
+ if page.forms:
+  next_url='https://'+ORIGIN+('/en/thank-you.html' if en else '/merci.html')
+  if page.form_fields.get('_next',{}).get('value')!=next_url or page.form_fields.get('subject',{}).get('tag')!='select':
+   issues.append([rel,'Incorrect confirmation target or subject selector'])
  for issue in page.issues:issues.append([rel,issue])
  expected_footer=footer_labels.get(page.lang)
  if not expected_footer or [' '.join(label.split()) for label in page.footer_statement_labels]!=[expected_footer]:
