@@ -145,7 +145,7 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
    });
    await check(label+' employer journey and contact subjects',async()=>{
     await page.goto(base+'/'+prefix+'index.html');
-    const calendar=en?'teaching.html#companies':'enseignement.html#entreprises';
+    const calendar=en?'industry-partners.html':'entreprises.html';
     const cards=page.locator('.visitor-grid .visitor-card');
     assert.equal(await cards.count(),4);
     const columns=await page.locator('.visitor-grid').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').length);
@@ -155,9 +155,13 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     const table=page.locator('.placement-table');
     assert.equal(await table.locator('thead th[scope=col]').count(),4);
     assert.equal(await table.locator('tbody th[scope=row]').count(),4);
-    await page.locator('main a[href="contact.html?motif=entreprise"]').click();
+    await page.getByRole('link',{name:en?'Recruit a student or propose a project':'Recruter ou proposer un projet',exact:true}).press('Enter');
     const select=page.getByRole('combobox',{name:en?/Subject/:/Objet/});
     assert.equal(await select.inputValue(),'entreprise');
+    const proposal=page.locator('#request-type');
+    assert.equal(await proposal.getAttribute('required'),null);
+    await proposal.selectOption('alternance-m2');
+    assert.equal(await proposal.inputValue(),'alternance-m2');
     for(const reason of ['collaboration','partenariat','candidature','association','autre','unknown']){
      await page.goto(base+'/'+prefix+'contact.html?motif='+reason);
      assert.equal(await select.inputValue(),reason==='unknown'?'':reason);
