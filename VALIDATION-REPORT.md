@@ -23,7 +23,7 @@ Toutes les pages disposent d’une canonique propre, de liens de langue récipro
 | `glossaire.html` | `en/glossary.html` | Métadonnées de langue et ressources communes. |
 | `mentions-legales.html` | `en/legal-notice.html` | Métadonnées de langue et ressources communes. |
 | `presentation-simple.html` | `en/plain-language.html` | Métadonnées de langue et ressources communes. |
-| `publications.html` | `en/publications.html` | Métadonnées de langue et ressources communes. Les références restent disponibles dans la bibliographie. |
+| `publications.html` | `en/publications.html` | Métadonnées de langue et ressources communes. Les deux liens vers le texte intégral sur arXiv précisent le sujet de l’article dans leur nom accessible. |
 | `recherche.html` | `en/research.html` | Métadonnées de langue et ressources communes. Le script partagé gère le dialogue natif des figures et le retour au déclencheur. |
 
 ## Ressources et contrôles du dépôt
@@ -52,8 +52,9 @@ Toutes les pages disposent d’une canonique propre, de liens de langue récipro
 
 ## Résultats et informations à compléter
 
-- W3C Nu 26.10.12 a vérifié les 34 fichiers HTML. Le validateur a renvoyé zéro erreur.
+- W3C Nu 26.10.12 (version du dépôt) et 26.11.28 ont vérifié les 34 fichiers HTML. Les deux versions ont renvoyé zéro erreur.
 - Le contrôle du dépôt a vérifié 1 834 références locales, y compris les fragments, les liens entre langues et les ressources. Il a signalé zéro problème.
+- Chromium et axe ont contrôlé les 34 pages à cinq largeurs, de 320 à 1 440 pixels CSS. Les vérifications de structure, de contraste et d’ordre du focus ont également parcouru les 34 pages. Le pictogramme du menu mobile a fait l’objet d’une mesure complémentaire, menu ouvert et fermé, en français et en anglais, avec cinq réglages de couleurs. Le contraste le plus faible mesuré était de 14,87 pour 1.
 - Les contrôles Chromium couvrent notamment le parcours de l’accueil au formulaire, le choix manuel du motif sans JavaScript, les accordéons natifs, l’ouverture de la figure EEG, la fermeture par Échap, le retour du focus et les quatre biographies. Les tests d’envoi interceptent les requêtes dans le navigateur.
 - ORCID, HAL, Google Scholar et LinkedIn attendent les URL personnelles. Les deux accueils et les deux parcours contiennent chacun quatre commentaires `<!-- TODO: renseigner URL -->`. Les liens DBLP, ERUA et ResearchGate reprennent les identifiants du dépôt.
 - L’équipe pédagogique doit confirmer les dates exactes des stages, les jours d’alternance en M2 et les fenêtres de dépôt de l’année. Le stage de M1 est facultatif. Le stage de M2 dure au moins cinq mois. [Modalités à Paris 8](https://www.univ-paris8.fr/Stage-5614)
