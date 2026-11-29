@@ -160,6 +160,12 @@ for p in (ROOT/'assets/css').glob('*.css'):
  for ref in re.findall(r'url\([\'\"]?([^\)\'\"]+)',p.read_text()):
   if ref.startswith(('data:','http','#')):continue
   if not (p.parent/ref).is_file():issues.append([str(p.relative_to(ROOT)),'Missing CSS asset: '+ref])
+for teaching, employers in [('enseignement.html', 'entreprises.html'), ('en/teaching.html', 'en/industry-partners.html')]:
+ def calendar(filename):
+  return re.findall(r'<table\b[^>]*class="[^"]*\bplacement-table\b[^"]*"[^>]*>.*?</table>', (ROOT/filename).read_text(), re.S)
+ master_calendar = calendar(teaching)
+ if len(master_calendar) != 1 or master_calendar != calendar(employers):
+  issues.append([employers, 'Employer and teaching calendars must agree'])
 sitemap_urls = {node.text for node in ET.parse(ROOT/'sitemap.xml').findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
 for file, page in parsed.items():
  text = file.read_text()
