@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { execFileSync } = require('node:child_process');
-const { voiceOver: vo } = require('@guidepup/guidepup');
+const { voiceOver: vo, macOSActivate, MacOSApplications } = require('@guidepup/guidepup');
 const root = path.resolve(__dirname, '../..');
 const output = path.join(root, 'test-output/rgaa-voiceover');
 const origin = 'http://127.0.0.1:8894';
@@ -19,6 +19,10 @@ let current, sessionId = 0, commandId = 0, service = 503, server;
 function instrument() {
   const key = new URLSearchParams(location.search).get('vo');
   const query = selector => document.querySelector(selector);
+  let headingClicked = false;
+  document.addEventListener('mousedown', event => {
+    if (event.isTrusted && query('main h1')?.contains(event.target)) headingClicked = true;
+  }, true);
   function state(selector) {
     const el = query(selector);
     if (!el) return { exists: false };
@@ -38,6 +42,14 @@ function instrument() {
       return state(selector);
     }
     if (action === 'state') return state(selector);
+    if (action === 'headingPoint') {
+      const heading = query('main h1');
+      heading.scrollIntoView({block: 'center'});
+      const rect = heading.getBoundingClientRect();
+      const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+      if (!heading.contains(document.elementFromPoint(x, y))) throw Error('Heading is obscured in Safari');
+      return {x: Math.round(window.screenX + x), y: Math.round(window.screenY + window.outerHeight - window.innerHeight + y)};
+    }
     if (action === 'select') {
       node.value = value;
       node.dispatchEvent(new Event('input', { bubbles: true }));
@@ -53,7 +65,7 @@ function instrument() {
       return true;
     }
     if (action === 'navigate') { setTimeout(()=>location.assign(value),350); return true; }
-    if (action === 'ready') return { doc: document.title, width: innerWidth, hasFocus: document.hasFocus(), ua: navigator.userAgent };
+    if (action === 'ready') return { doc: document.title, width: innerWidth, hasFocus: document.hasFocus(), headingClicked, ua: navigator.userAgent };
     throw new Error('Unknown action');
   }
   async function next() {
@@ -131,7 +143,22 @@ async function navigate(file,narrow=false) {
   let info;
   try { info=await action('ready'); }
   catch { execFileSync('/usr/bin/open', ['-a','Safari',url]); info=await action('ready'); }
-  current.ready=true;await delay(600);
+  current.ready=true;
+  await macOSActivate(MacOSApplications.Safari);
+  // Safari may load the new document while its toolbar or the VoiceOver panel
+  // retains keyboard focus. Click the noninteractive heading in screen coordinates
+  // and require a trusted event in this document before recording any speech.
+  const point = await action('headingPoint');
+  const click = `ObjC.import('CoreGraphics'); const p = $.CGPointMake(${point.x}, ${point.y});
+    for (const type of [1, 2]) { $.CGEventPost(0, $.CGEventCreateMouseEvent(null, type, p, 0)); }`;
+  execFileSync('/usr/bin/osascript', ['-l','JavaScript','-e',click], {timeout:4500});
+  await delay(350);
+  info=await action('ready');
+  if (!info.hasFocus || !info.headingClicked) throw Error('The native click did not focus the Safari document');
+  const currentItem = await bounded(vo.itemText(), 'inspect the current VoiceOver item');
+  if (/web content|contenu web/i.test(currentItem)) {
+    await bounded(vo.interact({capture:false}), 'enter the web content');
+  }
   if(narrow && !(await action('state','.mobile-menu-toggle')).visible) throw Error(`Menu is not collapsed at native Safari window width ${info.width}`);
   return info;
 }
@@ -163,14 +190,9 @@ async function key(stroke) {
 }
 async function speak(command) { await bounded(vo.perform(vo.keyboardCommands[command],{capture:true}),command); return (await vo.lastSpokenPhrase()) || ''; }
 async function focus(selector) {
-  const initial=await action('focus',selector);
-  if(!initial.focused) throw Error('Safari keyboard focus did not reach '+selector);
-  // Programmatic focus, even when confirmed by the DOM, can leave the VO cursor
-  // on the preceding item. Return to this control with actual system Tab keys.
-  physical('Tab',true);await delay(160);
-  const spoken=await capture(()=>physical('Tab'));
-  if(!(await state(selector)).focused) throw Error('System Tab did not return to '+selector);
-  await bounded(vo.perform(vo.keyboardCommands.moveCursorToKeyboardFocus,{capture:false}),'track actual tab focus');
+  const spoken = await capture(() => action('focus',selector));
+  if (!(await state(selector)).focused) throw Error('Safari keyboard focus did not reach '+selector);
+  await bounded(vo.perform(vo.keyboardCommands.moveCursorToKeyboardFocus,{capture:false}),'track keyboard focus');
   const currentFocus = await speak('describeItemWithKeyboardFocus');
   return [spoken,currentFocus].filter(Boolean).join(' | ');
 }
@@ -239,7 +261,7 @@ async function audit(en) {
     check('Citation copied or selected',await key('Enter'),[/copi|selected|selectionne/],Boolean((await state(detail+' .copy-status')).text));
   });
   await checkPage(en?'en/research.html':'recherche.html','Figure dialog',async check=>{
-    const open='[data-figure-open]'; check('Figure opener',await focus(open),[/figure/]);
+    const open='#article-figure-2 [data-figure-open]'; check('EEG figure opener',await focus(open),[/figure/]);
     const a=await key('Enter');const close='dialog[open] button';
     check('Dialog and close control',[a,await speak('describeItemWithKeyboardFocus')].join(' | '),[/dialog/,/fermer|close/],(await state(close)).focused);
     const b=await key('Escape');check('Close and restore figure focus',[b,await speak('describeItemWithKeyboardFocus')].join(' | '),[/figure/],(await state(open)).focused && !(await state('dialog[open]')).exists);
