@@ -71,7 +71,7 @@ async function cancel(page,target) {
       assert.equal(await page.evaluate(()=>matchMedia('(orientation:landscape)').matches),true);
       const b=await collect();assert.equal(b.words,a.words);assert.deepEqual(b.names,a.names);
       assert.deepEqual(a.tables,b.tables);
-      if(['enseignement.html','en/teaching.html'].includes(file))assert.equal(a.tables.length,1);
+      if(['enseignement.html','en/teaching.html','entreprises.html','en/industry-partners.html'].includes(file))assert.equal(a.tables.length,1);
       else if(!['accessibilite.html','en/accessibility.html'].includes(file))assert.equal(a.tables.length,0);
       for(const table of a.tables){
         assert.ok(table.name);assert.ok(table.columns.length>1);assert.ok(table.columns.every(([scope,name])=>scope==='col'&&name));

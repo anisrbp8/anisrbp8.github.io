@@ -12,7 +12,7 @@ class Page(HTMLParser):
  def __init__(self,text):
   super().__init__(convert_charrefs=True);self.ids=[];self.refs=[];self.h1=0;self.lang=None;self.issues=[];self.forms=0;self.labels=set();self.form_fields={};self.has_form_status=False
   self.in_footer=False;self.in_statement_link=False;self.footer_statement_labels=[]
-  self.canonicals=[];self.alternates={};self.footer_badges=[];self.footer_links=[];self.footer_text=[]
+  self.descriptions=[];self.canonicals=[];self.alternates={};self.footer_badges=[];self.footer_links=[];self.footer_text=[]
   self.feed(text)
   if self.forms:
    required={'name','email','subject','message'}
@@ -26,6 +26,7 @@ class Page(HTMLParser):
    if not self.has_form_status:self.issues.append('Missing accessible form status')
  def handle_starttag(self,tag,attrs):
   a=dict(attrs)
+  if tag=='meta' and a.get('name')=='description':self.descriptions.append(a.get('content','').strip())
   if tag=='footer':self.in_footer=True
   if self.in_footer and tag=='a' and Path(urlsplit(a.get('href','')).path).name in {'accessibilite.html','accessibility.html'}:
    self.in_statement_link=True
@@ -82,7 +83,7 @@ def audit_totals(pages):
 files=sorted(p for p in ROOT.rglob('*.html') if not any(x in {'node_modules','test-output','.git'} for x in p.parts));parsed={p:Page(p.read_text()) for p in files};issues=[];checks=0
 # The November matrix describes the 29 pages assessed at that date.
 # New pages still receive all live checks below.
-pages_since_audit = {'mentions-legales.html', 'en/legal-notice.html', 'merci.html', 'en/thank-you.html', 'en/404.html'}
+pages_since_audit = {'mentions-legales.html', 'en/legal-notice.html', 'merci.html', 'en/thank-you.html', 'en/404.html', 'entreprises.html', 'en/industry-partners.html'}
 current_pages = {p.relative_to(ROOT).as_posix() for p in files}
 if not pages_since_audit <= current_pages:
     raise ValueError('Missing a page added after the November audit')
@@ -144,7 +145,9 @@ for p,page in parsed.items():
  if len(set(page.ids))!=len(page.ids):issues.append([rel,'Duplicate IDs'])
  if '.example' in text or 'data-netlify' in text:issues.append([rel,'Stale deployment configuration'])
  if not re.search(r'<title>[^<]+</title>',text):issues.append([rel,'Missing title'])
- if re.search(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}',text):issues.append([rel,'Public receiving email in HTML'])
+ addresses=re.findall(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}',text)
+ if any(address not in {'nom@example.org','name@example.org'} for address in addresses):
+  issues.append([rel,'Public receiving email in HTML'])
  for ref in page.refs:
   u=urlsplit(ref)
   if u.scheme and u.scheme not in ('http','https'):continue
@@ -159,6 +162,20 @@ for p in (ROOT/'assets/css').glob('*.css'):
  for ref in re.findall(r'url\([\'\"]?([^\)\'\"]+)',p.read_text()):
   if ref.startswith(('data:','http','#')):continue
   if not (p.parent/ref).is_file():issues.append([str(p.relative_to(ROOT)),'Missing CSS asset: '+ref])
+for teaching, employers in [('enseignement.html', 'entreprises.html'), ('en/teaching.html', 'en/industry-partners.html')]:
+ def calendar(filename):
+  return re.findall(r'<table\b[^>]*class="[^"]*\bplacement-table\b[^"]*"[^>]*>.*?</table>', (ROOT/filename).read_text(), re.S)
+ master_calendar = calendar(teaching)
+ if len(master_calendar) != 1 or master_calendar != calendar(employers):
+  issues.append([employers, 'Employer and teaching calendars must agree'])
+sitemap_urls = {node.text for node in ET.parse(ROOT/'sitemap.xml').findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
+for file, page in parsed.items():
+ text = file.read_text()
+ path = file.relative_to(ROOT).as_posix()
+ if len(page.descriptions)!=1 or not page.descriptions[0]:
+  issues.append([path, 'Missing search description'])
+ if 'noindex' not in text and page.canonicals and page.canonicals[0] not in sitemap_urls:
+  issues.append([path, 'Indexable page absent from sitemap'])
 for loc in ET.parse(ROOT/'sitemap.xml').findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc'):
  u=urlsplit(loc.text);p=ROOT/u.path.lstrip('/')
  if p.is_dir():p=p/'index.html'

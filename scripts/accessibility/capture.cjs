@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'../..');
 const phase=process.env.PHASE||'after';
 const base=process.env.BASE_URL||'https://anisrojbi.fr';
 const out=path.join(root,'audit/ux-2026-11-15',phase);
-const files=['index.html','recherche.html','publications.html','projets.html','enseignement.html','contact.html'];
+const files=['index.html','recherche.html','publications.html','projets.html','enseignement.html','entreprises.html','contact.html','en/index.html','en/research.html','en/projects.html','en/teaching.html','en/industry-partners.html'];
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']}:{});
@@ -24,11 +24,10 @@ const files=['index.html','recherche.html','publications.html','projets.html','e
     const response=await page.goto(base+'/'+file,{waitUntil:'networkidle',timeout:60000});
     await page.evaluate(()=>document.fonts.ready);
     const stats=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0],r=performance.getEntriesByType('resource');return {domContentLoaded:Math.round(n.domContentLoadedEventEnd),load:Math.round(n.loadEventEnd),lcp:Math.round(window.lab.lcp),cls:window.lab.cls,requests:r.length+1,transferBytes:n.transferSize+r.reduce((s,x)=>s+x.transferSize,0),encodedBytes:n.encodedBodySize+r.reduce((s,x)=>s+x.encodedBodySize,0),overflow:document.documentElement.scrollWidth>innerWidth,documentHeight:document.documentElement.scrollHeight};});
-    await page.screenshot({path:path.join(out,file.replace('.html','')+'-'+device+'.png')});
-    if(file==='index.html'){
-     await page.locator('.affiliation-section').scrollIntoViewIfNeeded();
-     await page.evaluate(async()=>{for(const i of document.querySelectorAll('.affiliation-section img')){i.loading='eager';try{await i.decode()}catch{}}});
-     await page.screenshot({path:path.join(out,'affiliations-'+device+'.png')});
+    await page.screenshot({path:path.join(out,file.replace('.html','').replace('/','-')+'-'+device+'.png')});
+    if(file==='index.html'||file==='en/index.html'){
+     const language=file.startsWith('en/')?'en':'fr';
+     await page.locator('.visitor-section').screenshot({path:path.join(out,'audiences-'+language+'-'+device+'.png')});
     }
     if(file==='recherche.html'){
      await page.locator('#axe-3').scrollIntoViewIfNeeded();

@@ -6,10 +6,16 @@ Site bilingue français / anglais : https://anisrojbi.fr/
 Site statique HTML/CSS/JavaScript. GitHub Pages : branche `main`, dossier racine. Aucune compilation nécessaire.
 
 ## Organisation
-- 34 pages HTML, soit 17 paires français/anglais. La page `404.html` sert également les adresses introuvables sur GitHub Pages.
+- 36 pages HTML, soit 18 paires français/anglais. La page `404.html` sert également les adresses introuvables sur GitHub Pages.
 - `assets/css/styles.css` : système graphique unique, responsive, contrastes, focus et préférences de lecture, partagé par les deux langues.
 - `assets/js/site.js` : fermeture du menu mobile, gestion du clavier et du focus, préférences locales de lecture, filtres bibliographiques, copie de références, agrandissement des figures et soumission progressive du formulaire de contact.
 - `assets/img/` : portraits et logos ; `assets/figures/` : schémas scientifiques FR/EN et aperçus de figures publiées, avec sources et crédits ; `assets/docs/` : quatre documents PDF.
+
+## Version de revue du 29 novembre 2026
+
+Le site compte 36 pages. Le parcours Entreprises est accessible depuis les deux accueils, Enseignement et Contact. Les deux pages Projets regroupent les démarches de mobilité. Le kit conférence se trouve dans Parcours et les exports BibTeX et RIS dans Publications. Le bilan historique reste fondé sur son échantillon de 29 pages.
+
+Le contrôle `python scripts/qa.py` vérifie aussi les descriptions, la présence des pages indexables dans le sitemap et l’accord des tableaux Entreprises et Enseignement. Les commandes de la recette de navigation et de capture figurent dans `.github/workflows/accessibility.yml`.
 
 ## Contact
 Les pages `contact.html` et `en/contact.html` utilisent Formspree en HTTPS pour transmettre les messages. L’adresse électronique destinataire n’est pas publiée dans le code. Les formulaires conservent des labels visibles, les champs obligatoires natifs, un champ honeypot anti-spam sans CAPTCHA et un message d’état accessible. Le motif du contact est un menu natif. Le paramètre facultatif `motif` le présélectionne. Sans JavaScript, le visiteur peut le choisir avant l’envoi en POST.
