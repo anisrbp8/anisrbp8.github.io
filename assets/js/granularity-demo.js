@@ -5,12 +5,12 @@
   const ns = 'http://www.w3.org/2000/svg';
   document.querySelectorAll('[data-granularity-demo]').forEach((demo) => {
     const controls = demo.querySelector('[data-demo-controls]');
-    const select = demo.querySelector('select');
+    const levels = [...demo.querySelectorAll('button[data-demo-level]')];
     const reset = demo.querySelector('[data-demo-reset]');
     const cells = demo.querySelector('[data-demo-cells]');
     const status = demo.querySelector('[data-demo-status]');
     const description = demo.querySelector('desc');
-    if (!controls || !select || !reset || !cells || !status || !description) return;
+    if (!controls || !levels.length || !reset || !cells || !status || !description) return;
     const originalDescription = description.textContent;
     // Sample a fixed 32 x 32 binary house at pixel centres. No external image/data.
     const sample = (x, y) => {
@@ -19,8 +19,7 @@
       const door = x >= 13 && x < 19 && y >= 21;
       return roof || (body && !door) ? 1 : 0;
     };
-    const render = () => {
-      const n = Number(select.value);
+    const render = (n) => {
       if (![8, 16, 32].includes(n)) return;
       const block = 32 / n;
       const fragment = document.createDocumentFragment();
@@ -49,16 +48,21 @@
         ? `${n} by ${n} grid: ${n * n} cells, ${occupied} containing part of the house. Larger blocks retain fewer boundary details.`
         : `Grille ${n} par ${n} : ${n * n} cellules, dont ${occupied} contiennent une partie de la maison. Les blocs plus grands conservent moins de d\u00e9tails des contours.`;
       // Keep the shape meaning in plain text and announce just the changed view.
+      levels.forEach(button => {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.demoLevel) === n));
+      });
       status.textContent = message;
       description.textContent = `${originalDescription} ${message}`;
       demo.dataset.gridSize = String(n);
     };
     // Only reveal usable controls after a successful first rendering.
     try {
-      render();
+      render(16);
+      levels.forEach(button => {
+        button.addEventListener('click', () => render(Number(button.dataset.demoLevel)));
+      });
+      reset.addEventListener('click', () => render(16));
       controls.hidden = false;
-      select.addEventListener('change', render);
-      reset.addEventListener('click', () => { select.value = '16'; render(); });
     } catch (error) {
       controls.hidden = true;
       console.warn('Granularity demo unavailable; static description retained.', error);

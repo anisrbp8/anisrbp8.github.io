@@ -143,6 +143,37 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     await page.goto(base+'/'+prefix+'index.html');await page.locator('.visitor-card .card-link').nth(2).click();
     assert.ok(await page.locator('#master').isVisible());assert.equal(await page.locator('#master .button-primary').getAttribute('href'),'https://www.univ-paris8.fr/-Master-Technologie-et-Handicap-676-');
    });
+   await check(label+' employer journey and contact subjects',async()=>{
+    await page.goto(base+'/'+prefix+'index.html');
+    const calendar=en?'teaching.html#companies':'enseignement.html#entreprises';
+    const cards=page.locator('.visitor-grid .visitor-card');
+    assert.equal(await cards.count(),4);
+    const columns=await page.locator('.visitor-grid').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+    assert.equal(columns,width===320?1:2);
+    await cards.locator(`a[href="${calendar}"]`).click();
+    assert.ok(page.url().endsWith(calendar));
+    const table=page.locator('.placement-table');
+    assert.equal(await table.locator('thead th[scope=col]').count(),4);
+    assert.equal(await table.locator('tbody th[scope=row]').count(),4);
+    await page.locator('main a[href="contact.html?motif=entreprise"]').click();
+    const select=page.getByRole('combobox',{name:en?/Subject/:/Objet/});
+    assert.equal(await select.inputValue(),'entreprise');
+    for(const reason of ['collaboration','partenariat','candidature','association','autre','unknown']){
+     await page.goto(base+'/'+prefix+'contact.html?motif='+reason);
+     assert.equal(await select.inputValue(),reason==='unknown'?'':reason);
+    }
+   });
+   await check(label+' copy the two conference biographies',async()=>{
+    await page.goto(base+'/'+prefix+(en?'profile.html':'parcours.html'));
+    for(const [id,words] of [['bio-short',50],['bio-conference',150]]){
+     const bio=await page.locator('#'+id).innerText();
+     assert.equal(bio.trim().split(/\s+/).length,words);
+     const copy=page.locator(`[data-copy-bio="${id}"]`);
+     await copy.press('Enter');
+     await page.waitForFunction(()=>document.querySelector('[data-bio-status]').textContent.length>0);
+     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),bio.trim());
+    }
+   });
    await check(label+' language switch preserves corresponding page',async()=>{
     for(const file of ['index.html',research,'publications.html',en?'projects.html':'projets.html',en?'teaching.html':'enseignement.html','contact.html']){
      await page.goto(base+'/'+prefix+file);await page.locator('.lang-link').click();assert.equal(await page.locator('html').getAttribute('lang'),en?'fr':'en');
@@ -157,6 +188,35 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     await page.goto(base+'/'+prefix+'publications.html');const total=await page.locator('[data-publication]').count();assert.equal(total,17);assert.equal(await page.locator('[data-publication]:visible').count(),total);assert.equal(await page.locator('.publication-filters').count(),0);assert.ok(await page.locator('#fatigue-2026').isVisible());
     await page.locator('#eeg-2025 .citation summary').click();assert.ok(await page.locator('#eeg-2025 [data-citation]').isVisible());
     await page.goto(base+'/'+prefix+(en?'research.html':'recherche.html'));await page.locator('#article-figure-8 [data-figure-open]').click();assert.match(page.url(),/fninf-19-1521805-g0008.webp$/);
+   });
+   await check((en?'EN':'FR')+' no-script applications, contact and confirmation',async()=>{
+    await page.goto(base+'/'+prefix+'index.html');
+    const details=page.locator(en?'#applications details':'#candidatures details');
+    assert.equal(await details.getAttribute('open'),null);
+    await details.locator('summary').press('Enter');
+    assert.ok(await details.locator('.application-guidance').isVisible());
+    await page.goto(base+'/'+prefix+'contact.html?motif=entreprise');
+    const form=page.locator('[data-contact-form]');
+    assert.equal(await form.locator('select[name=subject] option').count(),7);
+    const receipt=prefix+(en?'thank-you.html':'merci.html');
+    const target='https://anisrojbi.fr/'+receipt;
+    assert.equal(await form.locator('[name=_next]').getAttribute('value'),target);
+    const endpoint=await form.getAttribute('action');
+    let submission;
+    await page.route(endpoint,async route=>{
+     submission=new URLSearchParams(route.request().postData());
+     await route.fulfill({status:303,headers:{Location:base+'/'+receipt}});
+    });
+    await form.locator('[name=name]').fill('Local test');
+    await form.locator('[name=email]').fill('test@example.org');
+    await form.locator('[name=subject]').selectOption('entreprise');
+    await form.locator('[name=message]').fill('Intercepted in the browser.');
+    await form.locator('[type=submit]').press('Enter');
+    await page.waitForURL(base+'/'+receipt);
+    assert.equal(submission.get('_next'),target);
+    assert.equal(submission.get('subject'),'entreprise');
+    assert.ok(await page.locator('main a[href="index.html"]').first().isVisible());
+    assert.ok(await page.locator('main a[href="contact.html"]').last().isVisible());
    });await ctx.close();
   }
   const noScript=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:900}});

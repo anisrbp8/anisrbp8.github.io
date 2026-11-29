@@ -44,8 +44,8 @@ async function noOverflow(page) {
         assert.equal(await page.locator('.academic-links a').first().getAttribute('href'), 'https://www.researchgate.net/scientific-contributions/Anis-Rojbi-81385993');
         assert.equal(await page.locator('.dated-news > li').count(), 3);
         assert.equal(await page.locator('.dated-news').getByText('Handicap 2026', {exact:false}).count(), 0);
-        assert.equal(await page.locator('.selected-publications > li').count(), 5);
-        assert.equal(await page.locator('.selected-publications a[href^="https://doi.org/"]').count(), 5);
+        assert.equal(await page.locator('.selected-publications > li').count(), 3);
+        assert.equal(await page.locator('.selected-publications a[href^="https://doi.org/"]').count(), 3);
         await noOverflow(page);
       });
       await check(`${lang} ${width} keyboard-operated granularity and live description`, async () => {
@@ -53,10 +53,20 @@ async function noOverflow(page) {
         await page.keyboard.press('Enter');
         assert.ok(await page.locator('[data-demo-controls]').isVisible());
         await page.keyboard.press('Tab');
-        assert.equal(await page.evaluate(() => document.activeElement.id), 'granularity-level');
+        const group = page.getByRole('group', {name: en ? 'Level of detail' : 'Niveau de détail'});
+        const buttons = group.getByRole('button');
+        assert.equal(await buttons.count(), 3);
+        assert.ok(await buttons.first().evaluate(button => button === document.activeElement));
+        const statusRegion = page.locator('[data-demo-status]');
+        assert.equal(await statusRegion.getAttribute('aria-live'), 'polite');
+        assert.equal(await statusRegion.getAttribute('aria-atomic'), 'true');
         const counts=[];
         for (const level of ['8','16','32']) {
-          await page.locator('#granularity-level').selectOption(level);
+          const button = group.locator(`[data-demo-level="${level}"]`);
+          await button.press('Space');
+          assert.equal(await group.locator('[aria-pressed="true"]').count(), 1);
+          assert.equal(await group.locator('[aria-pressed="false"]').count(), 2);
+          assert.equal(await button.getAttribute('aria-pressed'), 'true');
           assert.equal(await page.locator('[data-granularity-demo]').getAttribute('data-grid-size'), level);
           const status = await page.locator('[data-demo-status]').innerText();
           assert.ok(status.includes(String(Number(level) ** 2)));
@@ -65,7 +75,7 @@ async function noOverflow(page) {
         }
         assert.ok(counts[0] < counts[1] && counts[1] < counts[2], 'Finer sampling should retain more occupied cells');
         await page.locator('[data-demo-reset]').click();
-        assert.equal(await page.locator('#granularity-level').inputValue(), '16');
+        assert.equal(await group.locator('[aria-pressed="true"]').getAttribute('data-demo-level'), '16');
       });
       await check(`${lang} ${width} expanded content axe and screenshots`, async () => {
         await page.locator(en ? '#applications details > summary' : '#candidatures details > summary').click();
@@ -85,7 +95,7 @@ async function noOverflow(page) {
         await noOverflow(page);
         await page.locator('#reading-reset').click();
         await page.emulateMedia({forcedColors:'active'});
-        await page.locator('#granularity-level').focus();
+        await page.locator('[data-demo-level="16"]').focus();
         assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 3));
         assert.equal(errors.length, 0, errors.join('\n'));
       });
@@ -99,7 +109,7 @@ async function noOverflow(page) {
         await page.locator('#granularity-demo > summary').click();
         assert.ok(await page.locator('[data-demo-cells] path').isVisible());
         assert.equal(await page.locator('[data-demo-controls]').isVisible(), false);
-        assert.equal(await page.locator('.selected-publications > li').count(),5);
+        assert.equal(await page.locator('.selected-publications > li').count(),3);
         assert.equal(await page.locator('.dated-news > li').count(),3);
         await noOverflow(page);
       });

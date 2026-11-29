@@ -37,7 +37,7 @@ async def single_page(browser, p, width):
     await pg.locator('#reading-theme').wait_for(state='visible')
     for selector in ['[data-granularity-demo] > summary','#granularity-demo > summary']:
         el=pg.locator(selector)
-        if await el.count() and not await pg.locator('#granularity-level').is_visible():
+        if await el.count() and not await pg.locator('[data-demo-level="8"]').is_visible():
             await el.focus();await pg.keyboard.press('Enter')
     all_fields=await pg.evaluate(r"""() => [...document.querySelectorAll('input:not([type=hidden]), select, textarea')].filter(e=>!e.closest('[inert]')&&e.getClientRects().length).map(e=>{
         const label=e.labels[0], er=e.getBoundingClientRect(), lr=label.getBoundingClientRect(),r=document.createRange();
@@ -57,7 +57,7 @@ async def single_page(browser, p, width):
         snap=await loc.aria_snapshot()
         field_names.append({'id':field['id'],'tree':snap.splitlines()[0]})
     buttons=await pg.locator('button:visible').evaluate_all("""es=>es.map(e=>({text:e.innerText.trim(),aria:e.getAttribute('aria-label'),title:e.title,id:e.id,icon:e.querySelector('[aria-hidden]')?.innerText}))""")
-    counts=await pg.evaluate("""()=>({headings:document.querySelectorAll('h1').length,positive:[...document.querySelectorAll('[tabindex]')].filter(e=>e.tabIndex>0).length,formCount:document.forms.length,groups:[...document.querySelectorAll('fieldset,[role=group],[role=radiogroup]')].map(g=>({legend:g.querySelector('legend')?.innerText||g.getAttribute('aria-label'),visible:!!g.getClientRects().length})),pending:document.querySelectorAll('form [type="file"],[type="password"]').length})""")
+    counts=await pg.evaluate("""()=>({headings:document.querySelectorAll('h1').length,positive:[...document.querySelectorAll('[tabindex]')].filter(e=>e.tabIndex>0).length,formCount:document.forms.length,groups:[...document.querySelectorAll('fieldset,[role=group],[role=radiogroup]')].map(g=>({legend:g.querySelector('legend')?.innerText||document.getElementById(g.getAttribute('aria-labelledby'))?.innerText||g.getAttribute('aria-label'),visible:!!g.getClientRects().length})),pending:document.querySelectorAll('form [type="file"],[type="password"]').length})""")
     # Tab through the complete page, including all controls disclosed above. Compare real traversal to displayed DOM order.
     markup=await pg.evaluate("""()=>{
         const closed=[...document.querySelectorAll('details:not([open])')];
@@ -103,7 +103,7 @@ async def single_page(browser, p, width):
         await pg.keyboard.press('Enter');await pg.wait_for_function("document.querySelector('.copy-status').textContent.length>0")
         out['copy']=(await pg.locator('.copy-status').first.get_attribute('role'),await pg.locator('.copy-status').first.inner_text())
     if 'index.html' in p:
-        dem=pg.locator('#granularity-level');await dem.focus();await dem.select_option('8')
+        dem=pg.locator('[data-demo-level="8"]');await dem.focus();await dem.press('Space')
         out['demo']=(await pg.locator('[data-demo-status]').get_attribute('role'),await pg.locator('[data-demo-status]').inner_text(),await pg.evaluate('document.activeElement.id'))
     if p.endswith(('research.html','recherche.html')):
         collection=pg.locator('.figure-collection')
@@ -156,7 +156,7 @@ async def contact(browser,page_name,nojs=False):
     await submit.focus();await page.keyboard.press('Enter')
     record['blank']={'focus':await page.evaluate('document.activeElement.id'),'xhr':len(captured),'required':await form.locator(':required').count(),'nativeFirst':await form.locator('#contact-name').evaluate('e=>e.validity.valueMissing'),'fieldErrors':await form.locator('[aria-invalid=true]').count(),'associated':await form.locator('[aria-invalid=true]').evaluate_all(r"""es=>es.every(e=>(e.getAttribute('aria-describedby')||'').split(/\s+/).some(id=>document.getElementById(id)?.textContent.trim()))""")}
     await page.locator('#contact-name').fill('Example');await page.locator('#contact-email').fill('bad')
-    await page.locator('#contact-subject').fill('Local test');await page.locator('#contact-message').fill('Intercepted at browser')
+    await page.locator('#contact-subject').select_option('autre');await page.locator('#contact-message').fill('Intercepted at browser')
     await submit.focus();await page.keyboard.press('Enter')
     record['format']={'focus':await page.evaluate('document.activeElement.id'),'nativeType':await form.locator('#contact-email').evaluate('e=>e.validity.typeMismatch'),'requests':len(captured),'nativeMessage':await form.locator('#contact-email').evaluate('e=>e.validationMessage'),'persistent':await form.locator('#contact-email-error').all_text_contents()}
     await page.locator('#contact-email').fill('example@example.org')
@@ -166,7 +166,7 @@ async def contact(browser,page_name,nojs=False):
         for mode in ['native-rejection','native-success']:
             await page.locator('#contact-name').fill('Example')
             await page.locator('#contact-email').fill('example@example.org')
-            await page.locator('#contact-subject').fill('Local test')
+            await page.locator('#contact-subject').select_option('autre')
             await page.locator('#contact-message').fill('Intercepted at browser')
             await submit.click();await page.wait_for_url(endpoint)
             await page.go_back();await page.wait_for_selector('#contact-message')

@@ -86,7 +86,7 @@ const record = (test, passed, detail) => checks.push({test,passed,detail});
     && await contactForm.locator('textarea[name="message"]').getAttribute('aria-describedby')==='message-help contact-message-error');
    await contactForm.locator('input[name="name"]').fill('Accessibility Test');
    await email.fill('not-an-email');
-   await contactForm.locator('input[name="subject"]').fill('Test');
+   await contactForm.locator('select[name="subject"]').selectOption('autre');
    await contactForm.locator('textarea[name="message"]').fill('Form accessibility test');
    record(file+' invalid email is rejected natively',await email.evaluate(el=>!el.checkValidity()));
    await email.fill('test@example.org');
@@ -100,6 +100,9 @@ const record = (test, passed, detail) => checks.push({test,passed,detail});
    record(file+' successful submit announces status and keeps focus on the submit button',
     await status.evaluate(el=>el.classList.contains('is-success') && el.getAttribute('role')==='status')
     && await contactForm.locator('button[type="submit"]').evaluate(el=>document.activeElement===el));
+   const receipt = contactForm.getByRole('link', {name: file.startsWith('en/') ? 'View the confirmation page' : 'Voir la page de confirmation'});
+   record(file+' shows the local receipt after confirmed delivery',
+    await receipt.isVisible() && await receipt.getAttribute('href')===(file.startsWith('en/') ? 'thank-you.html' : 'merci.html'));
    // Both failures are intercepted locally: no contact message is sent.
    for (const failure of ['server','network']) {
     await formPage.unroute('https://formspree.io/**');
@@ -108,7 +111,7 @@ const record = (test, passed, detail) => checks.push({test,passed,detail});
      : route.abort('failed'));
     await contactForm.locator('input[name="name"]').fill('Accessibility Test');
     await email.fill('test@example.org');
-    await contactForm.locator('input[name="subject"]').fill('Test');
+    await contactForm.locator('select[name="subject"]').selectOption('autre');
     await contactForm.locator('textarea[name="message"]').fill('Local intercepted accessibility check');
     await contactForm.locator('button[type="submit"]').click();
     await formPage.waitForFunction(()=>document.querySelector('[data-form-alert]')?.classList.contains('is-error'),null,{timeout:5000});

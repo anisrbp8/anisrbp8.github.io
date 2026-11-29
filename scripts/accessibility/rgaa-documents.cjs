@@ -71,7 +71,8 @@ async function cancel(page,target) {
       assert.equal(await page.evaluate(()=>matchMedia('(orientation:landscape)').matches),true);
       const b=await collect();assert.equal(b.words,a.words);assert.deepEqual(b.names,a.names);
       assert.deepEqual(a.tables,b.tables);
-      if(!['accessibilite.html','en/accessibility.html'].includes(file))assert.equal(a.tables.length,0);
+      if(['enseignement.html','en/teaching.html'].includes(file))assert.equal(a.tables.length,1);
+      else if(!['accessibilite.html','en/accessibility.html'].includes(file))assert.equal(a.tables.length,0);
       for(const table of a.tables){
         assert.ok(table.name);assert.ok(table.columns.length>1);assert.ok(table.columns.every(([scope,name])=>scope==='col'&&name));
         assert.ok(table.rows.length);for(const row of table.rows){
@@ -87,41 +88,47 @@ async function cancel(page,target) {
     await test(file+' / alternative du média, clavier, pointeur, API',async()=>{
       await page.setViewportSize({width:390,height:844});await page.goto(base+'/'+file);
       await page.locator('#granularity-demo>summary').focus();await page.keyboard.press('Enter');
-      const select=page.locator('#granularity-level'),reset=page.locator('[data-demo-reset]'),alternative=page.locator('.demo-text-view'),summary=alternative.locator('summary');
+      const group=page.getByRole('group',{name:en?'Level of detail':'Niveau de détail'});
+      const reset=page.locator('[data-demo-reset]'),alternative=page.locator('.demo-text-view'),summary=alternative.locator('summary');
+      const active=group.locator('[aria-pressed="true"]');
+      const first=group.getByRole('button').first();
       assert.equal(await page.locator('.granularity-image').evaluate(e=>e.nextElementSibling.matches('details.demo-text-view')),true);
-      await page.keyboard.press('Tab');assert.equal(await select.evaluate(el=>el===document.activeElement),true);
-      await select.press('Home');const levels=[];
+      const levels=[];
       for(const [value,occupied,part] of [['8',42,28],['16',114,44],['32',354,0]]){
-        if(value!=='8')await select.press('ArrowDown');
-        assert.equal(await select.inputValue(),value);assert.equal(await page.locator('[data-demo-cells] rect').count(),occupied);
+        await page.keyboard.press('Tab');
+        const button=group.locator(`[data-demo-level="${value}"]`);
+        assert.ok(await button.evaluate(el=>el===document.activeElement));
+        await button.press('Space');
+        assert.equal(await active.getAttribute('data-demo-level'),value);
+        assert.equal(await page.locator('[data-demo-cells] rect').count(),occupied);
         const fractional=await page.locator('[data-demo-cells] rect').evaluateAll(els=>els.filter(el=>Number(el.getAttribute('fill-opacity'))<1).length);
         assert.equal(fractional,part);
-        const status=await page.locator('[data-demo-status]').innerText(),ax=await select.ariaSnapshot();
-        assert.ok(status.includes(String(occupied)));assert.ok(ax.includes(en?'Level of detail':'Niveau de détail'));
+        const status=await page.locator('[data-demo-status]').innerText(),ax=await button.ariaSnapshot();
+        assert.ok(status.includes(String(occupied)));assert.ok(ax.includes(value));
         assert.ok(await page.locator('.granularity-image').getAttribute('aria-labelledby'));
-        levels.push({value,occupied,part,accessibleSelect:ax,accessibleImage:await page.locator('.granularity-image').ariaSnapshot(),status});
+        levels.push({value,occupied,part,accessibleButton:ax,accessibleImage:await page.locator('.granularity-image').ariaSnapshot(),status});
       }
-      await select.press('Tab');assert.equal(await reset.evaluate(e=>e===document.activeElement),true);
-      await reset.press('Space');assert.equal(await select.inputValue(),'16');
+      await page.keyboard.press('Tab');assert.equal(await reset.evaluate(e=>e===document.activeElement),true);
+      await reset.press('Space');assert.equal(await active.getAttribute('data-demo-level'),'16');
       await reset.press('Tab');assert.ok(await summary.evaluate(el=>el===document.activeElement));
       await summary.press('Enter');assert.ok(await alternative.locator('li').first().isVisible());
       const explained=await alternative.innerText();for(const n of ['42','28','114','44','354'])assert.ok(explained.includes(n));
-      await select.evaluate(el=>el.scrollIntoView({block:'center'}));
-      const hitTest=await select.evaluate(el=>{
-        const label=el.labels[0],skip=document.querySelector('.skip-link');
+      await first.evaluate(el=>el.scrollIntoView({block:'center'}));
+      const hitTest=await first.evaluate(el=>{
+        const label=document.getElementById(el.closest('[role="group"]').getAttribute('aria-labelledby')),skip=document.querySelector('.skip-link');
         const middle=element=>{const box=element.getBoundingClientRect();return document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);};
         const r=skip.getBoundingClientRect(),style=getComputedStyle(skip);
-        return {selectExposed:middle(el)===el,labelExposed:label.contains(middle(label)),skipTop:r.top,skipBottom:r.bottom,skipClip:style.clipPath};
+        return {buttonExposed:middle(el)===el,labelExposed:label.contains(middle(label)),skipTop:r.top,skipBottom:r.bottom,skipClip:style.clipPath};
       });
-      assert.ok(hitTest.selectExposed&&hitTest.labelExposed);assert.ok(hitTest.skipBottom<=0||hitTest.skipClip!=='none');
+      assert.ok(hitTest.buttonExposed&&hitTest.labelExposed);assert.ok(hitTest.skipBottom<=0||hitTest.skipClip!=='none');
       await page.screenshot({path:path.join(output,(en?'en':'fr')+'-demo-controls.png')});
       await summary.evaluate(el=>el.scrollIntoView({block:'start'}));
       await page.screenshot({path:path.join(output,(en?'en':'fr')+'-demo-text.png')});
       await summary.click();assert.equal(await alternative.getAttribute('open'),null);
       await cancel(page,summary);assert.equal(await alternative.getAttribute('open'),null);
       await summary.click();assert.ok(await alternative.locator('li').first().isVisible());
-      await select.selectOption('8');await cancel(page,reset);assert.equal(await select.inputValue(),'8');
-      await reset.click();assert.equal(await select.inputValue(),'16');
+      await first.click();await cancel(page,reset);assert.equal(await active.getAttribute('data-demo-level'),'8');
+      await reset.click();assert.equal(await active.getAttribute('data-demo-level'),'16');
       return {levels,alternative:explained,hitTest};
     });
     await test(file+' / version textuelle sans JavaScript',async()=>{
