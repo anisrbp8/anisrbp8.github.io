@@ -38,3 +38,14 @@ pas une preuve qu'il a revendiqué un compte personnel.
 
 Ces relations documentent l'identité de la personne. Elles ne constituent ni un
 score de référencement, ni une garantie de citation par un moteur ou un assistant IA.
+
+## Complément — 8 décembre 2026
+
+La [fiche Wikidata d'Anis Rojbi](https://www.wikidata.org/wiki/Q142410665)
+est publiée. Cette mise à jour ajoute son URL aux 30 objets `Person`, qui
+comportent désormais sept liens `sameAs`, ainsi qu'un identifiant `PropertyValue`
+Wikidata de valeur `Q142410665`. Les quatre pages Biographie et Parcours/Profile
+françaises et anglaises donnent également accès à cette fiche par un lien visible.
+
+Les six autres liens et les identifiants existants sont inchangés. Le bilan
+initial ci-dessus est conservé comme historique de la première mise à jour.
