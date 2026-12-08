@@ -43,3 +43,9 @@
 
 .granularity-levels button { padding: .4rem .7rem; border: 2px solid currentColor; background: var(--paper); color: var(--ink); }
 .granularity-levels button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+
+/* Public academic identifiers, grouped without third-party embeds. */
+.academic-identifiers{margin-top:1.75rem;padding-top:1.25rem;border-top:1px solid var(--line)}
+.identity-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.25rem 1.5rem;list-style:none;padding:0;margin:.5rem 0 0}
+.identity-links li{min-width:0}
+.identity-links a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:100%;text-underline-offset:.2em;overflow-wrap:anywhere}

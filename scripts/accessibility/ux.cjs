@@ -228,7 +228,7 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
       assert.ok(await form.isVisible());
      }
     }
-    assert.ok(await page.locator('main a[href="index.html"]').first().isVisible());
+    assert.ok(await page.locator(`main a[href="${en ? '/en/' : '/'}"]`).first().isVisible());
     assert.ok(await page.locator('main a[href="contact.html"]').last().isVisible());
    });await ctx.close();
   }

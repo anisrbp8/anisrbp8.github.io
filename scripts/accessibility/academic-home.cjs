@@ -83,7 +83,7 @@ async function noOverflow(page) {
         await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
         const result = await page.evaluate(() => axe.run(document, {runOnly:{type:'tag', values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));
         assert.equal(result.violations.length, 0, JSON.stringify(result.violations.map(v => ({id:v.id,nodes:v.nodes.map(n => n.target)}))));
-        for (const [name,selector] of [['hero','.hero'],['news','.academic-updates'],['publications','#selected-publications'],['demo','#granularity']]) {
+        for (const [name,selector] of [['hero','.hero'],['news','.academic-updates'],['publications','#selected-publications'],['demo','#granularity'],['academic-profile','.affiliation-section'],['profiles','.academic-identifiers']]) {
           await page.locator(selector).screenshot({path:path.join(out,`${lang}-${width}-${name}.png`)});
         }
       });
