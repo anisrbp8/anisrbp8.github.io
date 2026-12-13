@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """Build bilingual sharing cards from SVG layout and the unchanged portrait.
 
-Requires Inkscape. The photograph is embedded without retouching; all wording
-is editable text in the generated SVG source.
+Requires Inkscape and Pillow. The photograph is embedded without retouching;
+all wording is editable text in the generated SVG source. The legacy JPEG
+path is kept as an export of the French card for existing links.
 """
 import base64
 from pathlib import Path
 import subprocess
 from xml.sax.saxutils import escape
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parents[1]
 IMAGES = ROOT / "assets" / "img"
 PORTRAIT = base64.b64encode((IMAGES / "anis-rojbi-920.jpg").read_bytes()).decode()
 COPY = {
-    "fr": ("Maître de conférences", "Accessibilité numérique", "Traitement du signal et des images", "Technologies d’assistance"),
-    "en": ("Associate Professor", "Digital accessibility", "Signal and image processing", "Assistive technologies"),
+    "fr": ("Enseignant-chercheur", "Accessibilité numérique", "Traitement du signal et des images", "Technologies d’assistance"),
+    "en": ("Lecturer and Researcher", "Digital accessibility", "Signal and image processing", "Assistive technologies"),
 }
 
 for language, (role, *topics) in COPY.items():
@@ -43,3 +46,8 @@ for language, (role, *topics) in COPY.items():
     source.write_text(svg, encoding="utf-8")
     subprocess.run(["inkscape", str(source), "--export-type=png", f"--export-filename={output}"], check=True)
     print(f"{output.relative_to(ROOT)}: {output.stat().st_size} bytes")
+    if language == "fr":
+        legacy_output = IMAGES / "anis-rojbi-social.jpg"
+        with Image.open(output) as card:
+            card.convert("RGB").save(legacy_output, quality=95, subsampling=0, optimize=True)
+        print(f"{legacy_output.relative_to(ROOT)}: {legacy_output.stat().st_size} bytes")

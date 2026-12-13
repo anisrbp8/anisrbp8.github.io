@@ -9,7 +9,7 @@ ResearchGate et la bibliographie DBLP.
 Trois notices personnelles supplémentaires ont été vérifiées et ajoutées à
 `sameAs` sur ces 30 pages :
 
-- [Fiche personnelle Paris 8 — ICH](https://dept-ich.univ-paris8.fr/departement/equipe/3165dccf-dab5-4c80-a349-345356a1b100) : Anis ROJBI, directeur du département, maître de conférences, section 61 du CNU.
+- [Fiche personnelle Paris 8 — ICH](https://dept-ich.univ-paris8.fr/departement/equipe/3165dccf-dab5-4c80-a349-345356a1b100) : Anis ROJBI, directeur du département, enseignant-chercheur, section 61 du CNU.
 - [Personne Theses.fr](https://theses.fr/090179536) : Anis Rojbi, auteur de la thèse soutenue à Paris 6 en 2004 sous la direction de Georges Alquié.
 - [Notice IdRef](https://www.idref.fr/090179536) : même auteur, même thèse et rattachement au laboratoire CHArt.
 

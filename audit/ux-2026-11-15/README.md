@@ -71,10 +71,10 @@ Les trois parcours sont **fonctionnellement vérifiés**. Leur rapidité, leur c
 
 Captures du même domaine avant et après publication, mêmes dimensions et même script. Les images ci-dessous sont des captures de navigateur non retouchées.
 
+Actualisation du 13 décembre 2026 : les quatre anciennes captures de l’accueil ont été retirées des fichiers publiés lors de la mise à jour de l’intitulé professionnel. Les originaux non retouchés restent consultables dans l’historique du dépôt : [bureau avant](https://github.com/anisrbp8/anisrbp8.github.io/blob/4b9159c29f00cb358306fd027dd4f003b46312e6/audit/ux-2026-11-15/before/index-desktop.png), [bureau après](https://github.com/anisrbp8/anisrbp8.github.io/blob/4b9159c29f00cb358306fd027dd4f003b46312e6/audit/ux-2026-11-15/after/index-desktop.png), [mobile avant](https://github.com/anisrbp8/anisrbp8.github.io/blob/4b9159c29f00cb358306fd027dd4f003b46312e6/audit/ux-2026-11-15/before/index-mobile.png), [mobile après](https://github.com/anisrbp8/anisrbp8.github.io/blob/4b9159c29f00cb358306fd027dd4f003b46312e6/audit/ux-2026-11-15/after/index-mobile.png).
+
 | Vue | Avant | Après |
 |---|---|---|
-| Accueil, 1 280 × 900 | ![Accueil avant](before/index-desktop.png) | ![Accueil après](after/index-desktop.png) |
-| Accueil mobile, 390 × 844 | ![Accueil mobile avant](before/index-mobile.png) | ![Accueil mobile après](after/index-mobile.png) |
 | Publications, 1 280 × 900 | ![Publications avant](before/publications-desktop.png) | ![Publications après](after/publications-desktop.png) |
 | Recherche, 1 280 × 900 | ![Recherche avant](before/recherche-desktop.png) | ![Recherche après](after/recherche-desktop.png) |
 
