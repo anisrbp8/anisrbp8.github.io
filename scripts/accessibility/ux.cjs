@@ -155,9 +155,13 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     const table=page.locator('.placement-table');
     assert.equal(await table.locator('thead th[scope=col]').count(),4);
     assert.equal(await table.locator('tbody th[scope=row]').count(),4);
-    await page.locator('main a[href="contact.html?motif=entreprise"]').click();
     const select=page.getByRole('combobox',{name:en?/Subject/:/Objet/});
-    assert.equal(await select.inputValue(),'entreprise');
+    for(const reason of ['entreprise','association']){
+     if(reason==='association') await page.goto(base+'/'+prefix+calendar);
+     await page.locator('main a[href="contact.html?motif='+reason+'#contact-form"]').click();
+     assert.equal(new URL(page.url()).hash,'#contact-form');
+     assert.equal(await select.inputValue(),reason);
+    }
     for(const reason of ['collaboration','partenariat','candidature','association','autre','unknown']){
      await page.goto(base+'/'+prefix+'contact.html?motif='+reason);
      assert.equal(await select.inputValue(),reason==='unknown'?'':reason);

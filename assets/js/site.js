@@ -259,6 +259,8 @@
   const reset = document.getElementById('reading-reset');
   const status = document.getElementById('reading-status');
   if (!theme || !size || !spacing || !reset) return;
+  const fallback = document.getElementById('reading-fallback');
+  if (fallback) fallback.hidden = true;
   theme.closest('.reading-fields').hidden = false;
   const key = 'anis-reading-preferences';
   const defaults = {theme: 'default', size: '100', spacing: false};

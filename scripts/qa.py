@@ -93,8 +93,8 @@ percentage = f'{100 * met / applicable:.1f}'
 fr_percent = percentage.replace('.', ',') + ' %'
 en_percent = percentage + '%'
 footer_labels = {
-    'fr': 'Accessibilité · ' + fr_percent + (' (bilan provisoire)' if totals['NT'] else ''),
-    'en': 'Accessibility · ' + en_percent + (' (interim result)' if totals['NT'] else '')
+    'fr': 'Accessibilité · bilan du 23 novembre 2026',
+    'en': 'Accessibility · 23 November 2026 assessment'
 }
 statements = {
     'accessibilite.html': f'{met} critères validés sur {applicable} applicables ({fr_percent})',
@@ -138,7 +138,7 @@ for p,page in parsed.items():
  for issue in page.issues:issues.append([rel,issue])
  expected_footer=footer_labels.get(page.lang)
  if not expected_footer or [' '.join(label.split()) for label in page.footer_statement_labels]!=[expected_footer]:
-  issues.append([rel,'Footer link does not match the published audit result in this language'])
+  issues.append([rel,'Footer link must identify the dated assessment in this language'])
  if not page.lang:issues.append([rel,'Missing language'])
  if page.h1!=1:issues.append([rel,'Expected one h1'])
  if len(set(page.ids))!=len(page.ids):issues.append([rel,'Duplicate IDs'])
