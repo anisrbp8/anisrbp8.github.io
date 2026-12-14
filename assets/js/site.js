@@ -93,9 +93,11 @@
       lastNavigationFocus = container.contains(event.target) || desktopNav?.contains(event.target)
         ? event.target : null;
     });
-    const syncNavigation = (event) => {
+    const syncNavigation = () => {
       const previous = document.activeElement === document.body ? lastNavigationFocus : document.activeElement;
-      if (event.matches) {
+      // Enlarged reading text also keeps the mobile menu on wide screens.
+      // Follow the rendered layout before moving focus to another navigation.
+      if (getComputedStyle(container).display !== 'none') {
         if (desktopNav?.contains(previous)) button.focus();
         return;
       }

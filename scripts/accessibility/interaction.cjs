@@ -60,6 +60,32 @@ const record = (test, passed, detail) => checks.push({test,passed,detail});
     await page.waitForFunction(()=>document.activeElement?.matches('.mobile-menu-toggle'),null,{timeout:5000}).then(()=>true,()=>false));
    await page.locator('.reading-tools summary').focus();await page.keyboard.press('Enter');await page.keyboard.press('Tab');
    record(file+' reading controls reachable with keyboard',await page.evaluate(()=>document.activeElement.id==='reading-theme'));
+   for (const size of ['125','200']) {
+    await page.locator('#reading-size').selectOption(size);
+    await menuToggle.click();
+    await page.locator('.mobile-panel a').first().focus();
+    record(file+' '+size+' percent text keeps the open menu inside the small viewport',
+     await page.locator('.mobile-panel').evaluate(panel=>{
+      const r=panel.getBoundingClientRect();
+      return !panel.hidden && r.left>=0 && r.right<=innerWidth;
+     }));
+    // The text-size preference still requires the mobile menu after widening.
+    await page.evaluate(()=>{
+     window.testNavigationLayoutSettled=new Promise(resolve=>
+      matchMedia('(max-width: 70rem)').addEventListener('change',()=>requestAnimationFrame(resolve),{once:true}));
+    });
+    await page.setViewportSize({width:1280,height:900});
+    await page.evaluate(()=>window.testNavigationLayoutSettled);
+    record(file+' '+size+' percent text preserves visible menu focus after widening',
+     await page.evaluate(()=>{
+      const active=document.activeElement, panel=document.querySelector('.mobile-panel');
+      return active.matches('.mobile-panel a') && !panel.hidden && active.getClientRects().length>0;
+     }));
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({width:320,height:900});
+    await page.waitForFunction(()=>matchMedia('(max-width: 70rem)').matches===true);
+   }
+   await page.locator('#reading-reset').click();
    await page.locator('#reading-theme').selectOption('dark');await page.reload();
    record(file+' reading preference survives reload',await page.evaluate(()=>document.documentElement.dataset.readingTheme==='dark'));
    await page.locator('.reading-tools summary').click();await page.locator('#reading-reset').click();
@@ -169,7 +195,7 @@ const record = (test, passed, detail) => checks.push({test,passed,detail});
   await fallback.goto('http://127.0.0.1:8880');await fallback.locator('.mobile-menu summary').focus();await fallback.keyboard.press('Enter');await fallback.keyboard.press('Tab');
   record('Native mobile navigation works without JavaScript',await fallback.locator('.mobile-panel a').first().evaluate(e=>document.activeElement===e));
   await fallback.locator('.reading-tools summary').click();
-  record('No-JavaScript reading control explanation is visible',await fallback.locator('.reading-tools noscript p').isVisible());
+  record('No-JavaScript reading control explanation is visible',await fallback.locator('#reading-fallback').isVisible());
   record('Reading controls that need JavaScript are absent from the fallback tab order',await fallback.locator('#reading-theme').isHidden());
  }catch(e){runError=e.message;console.error(e);process.exitCode=1;}finally{
   const result={checks,error:runError,passed:checks.length>0&&!runError&&checks.every(x=>x.passed)};
