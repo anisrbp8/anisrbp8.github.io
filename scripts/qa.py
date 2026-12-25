@@ -205,7 +205,7 @@ for p,page in parsed.items():
  url=page.canonicals[0] if len(page.canonicals)==1 else ''
  if len(robots)!=1:
   seo_issue(rel,'Expected one explicit robots directive')
- if any('noindex' in value.lower().split(',') for value in robots):
+ if any('noindex' in re.split(r'[,\s]+',value.lower()) for value in robots):
   if url in sitemap:seo_issue(rel,'Noindex page included in sitemap')
   continue
  indexable.add(url)
@@ -234,6 +234,13 @@ for p,page in parsed.items():
    seo_issue(rel,'Inconsistent Person identity')
   if web.get('@type')=='ProfilePage' and web.get('mainEntity',{}).get('@id')!=person_id:
    seo_issue(rel,'Profile page does not identify the person')
+  if person.get('givenName')!='Anis' or person.get('familyName')!='Rojbi' or not {'Rojbi Anis','A. Rojbi'}.issubset(person.get('alternateName',[])):
+   seo_issue(rel,'Check the researcher name, family name and published name variants')
+  if rel in {'recherche.html','en/research.html'}:
+   sections=web.get('hasPart',[])
+   expected={url+'#'+anchor for anchor in page.ids if re.fullmatch(r'(?:axe|area)-[0-9]+',anchor)}
+   if not expected or {section.get('url') for section in sections}!=expected or len(sections)!=len(expected):
+    seo_issue(rel,'Research topics must point to the matching sections of this page')
   affiliations=person.get('affiliation',[])
   if not affiliations or person.get('worksFor',{}).get('@id')!=affiliations[0].get('@id') or not all(a.get('@id') and a.get('url') for a in affiliations):
    seo_issue(rel,'Inconsistent organization identity')
