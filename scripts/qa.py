@@ -159,12 +159,98 @@ for p in (ROOT/'assets/css').glob('*.css'):
  for ref in re.findall(r'url\([\'\"]?([^\)\'\"]+)',p.read_text()):
   if ref.startswith(('data:','http','#')):continue
   if not (p.parent/ref).is_file():issues.append([str(p.relative_to(ROOT)),'Missing CSS asset: '+ref])
-for loc in ET.parse(ROOT/'sitemap.xml').findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc'):
- u=urlsplit(loc.text);p=ROOT/u.path.lstrip('/')
- if p.is_dir():p=p/'index.html'
- if u.netloc!=ORIGIN or not p.is_file():issues.append(['sitemap.xml','Invalid URL: '+loc.text])
+# SEO: guard the complete bilingual index, visible title and machine-readable identity.
+class SeoPage(HTMLParser):
+ def __init__(self,source):
+  super().__init__(convert_charrefs=True)
+  self.title=[];self.meta={};self.graphs=[];self.in_title=False;self.in_json=False;self.in_head=False
+  self.feed(source)
+ def handle_starttag(self,tag,attrs):
+  a=dict(attrs)
+  if tag=='head':self.in_head=True
+  if tag=='title' and self.in_head:self.in_title=True
+  if tag=='meta' and self.in_head and (key:=a.get('name') or a.get('property')):
+   self.meta.setdefault(key,[]).append(a.get('content',''))
+  if tag=='script' and a.get('type')=='application/ld+json':
+   self.in_json=True;self.graphs.append('')
+ def handle_endtag(self,tag):
+  if tag=='head':self.in_head=False
+  if tag=='title':self.in_title=False
+  if tag=='script':self.in_json=False
+ def handle_data(self,data):
+  if self.in_title:self.title.append(data)
+  if self.in_json:self.graphs[-1]+=data
+
+def seo_issue(name,message):
+ issues.append([name,message])
+
+sitemap_entries=ET.parse(ROOT/'sitemap.xml').findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url')
+sitemap={}
+for entry in sitemap_entries:
+ loc=entry.findtext('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
+ modified=entry.findtext('{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod')
+ if loc in sitemap:seo_issue('sitemap.xml','Duplicate URL: '+str(loc))
+ sitemap[loc]=modified
+ if not loc or urlsplit(loc).scheme!='https' or urlsplit(loc).netloc!=ORIGIN:
+  seo_issue('sitemap.xml','Invalid canonical URL: '+str(loc))
+robots=(ROOT/'robots.txt').read_text().splitlines()
+if 'Sitemap: https://'+ORIGIN+'/sitemap.xml' not in robots:
+ seo_issue('robots.txt','Missing canonical sitemap declaration')
+indexable=set();titles={};descriptions={};identity=None;publications={}
+person_id='https://'+ORIGIN+'/#anis-rojbi'
+for p,page in parsed.items():
+ rel=p.relative_to(ROOT).as_posix()
+ seo=SeoPage(p.read_text());title=''.join(seo.title).strip()
+ robots=seo.meta.get('robots',[])
+ url=page.canonicals[0] if len(page.canonicals)==1 else ''
+ if len(robots)!=1:
+  seo_issue(rel,'Expected one explicit robots directive')
+ if any('noindex' in value.lower().split(',') for value in robots):
+  if url in sitemap:seo_issue(rel,'Noindex page included in sitemap')
+  continue
+ indexable.add(url)
+ if not title or title in titles:seo_issue(rel,'Missing or duplicate indexable title')
+ titles[title]=rel
+ descs=seo.meta.get('description',[])
+ if len(descs)!=1 or not descs[0].strip():
+  seo_issue(rel,'Expected one nonempty page description');continue
+ desc=descs[0]
+ if desc in descriptions:seo_issue(rel,'Duplicate indexable description')
+ descriptions[desc]=rel
+ for field,value in [('og:title',title),('og:description',desc),('og:url',url)]:
+  if seo.meta.get(field)!=[value]:seo_issue(rel,'Inconsistent '+field)
+ if len(seo.graphs)!=1:
+  seo_issue(rel,'Expected one JSON-LD graph');continue
+ try:
+  graph=json.loads(seo.graphs[0])['@graph']
+  person=next(node for node in graph if node.get('@type')=='Person')
+  website=next(node for node in graph if node.get('@type')=='WebSite')
+  web=next(node for node in graph if node.get('url')==url and node.get('@id')==url+'#webpage')
+  if any(web.get(key)!=value for key,value in [('name',title),('description',desc),('inLanguage',page.lang)]):
+   seo_issue(rel,'JSON-LD page metadata differs from HTML')
+  if str(web.get('dateModified',''))[:10]!=sitemap.get(url):
+   seo_issue(rel,'Sitemap lastmod differs from JSON-LD dateModified')
+  if person.get('@id')!=person_id or website.get('publisher',{}).get('@id')!=person_id:
+   seo_issue(rel,'Inconsistent Person identity')
+  if web.get('@type')=='ProfilePage' and web.get('mainEntity',{}).get('@id')!=person_id:
+   seo_issue(rel,'Profile page does not identify the person')
+  affiliations=person.get('affiliation',[])
+  if not affiliations or person.get('worksFor',{}).get('@id')!=affiliations[0].get('@id') or not all(a.get('@id') and a.get('url') for a in affiliations):
+   seo_issue(rel,'Inconsistent organization identity')
+  signature=(person.get('name'),tuple(sorted(person.get('alternateName',[]))),tuple(sorted(person.get('sameAs',[]))),tuple((a['@id'],a['url']) for a in affiliations))
+  if identity is None:identity=signature
+  elif signature!=identity:seo_issue(rel,'Person aliases, profiles or affiliations differ between pages')
+  if web.get('@type')=='CollectionPage':
+   items=web['mainEntity']['itemListElement']
+   publications[page.lang]=[(i['item']['@id'],i['item']['name'],i['item']['author']) for i in items]
+ except (KeyError,TypeError,ValueError,StopIteration,IndexError) as exc:
+  seo_issue(rel,'Invalid JSON-LD: '+str(exc))
+if indexable!=set(sitemap):
+ seo_issue('sitemap.xml','Indexable URL set differs from sitemap: '+str(sorted(indexable ^ set(sitemap))))
+if publications.get('fr')!=publications.get('en'):
+ seo_issue('publications.html','French and English bibliographies differ in work identity, title or authors')
 json.loads((ROOT/'site.webmanifest').read_text())
-result={'pages':len(files),'local_references_checked':checks,'images':len(list((ROOT/'assets/img').glob('*'))),'pdf_documents':len(list((ROOT/'assets/docs').glob('*.pdf'))),'issues':issues,'passed':not issues}
+result={'pages':len(files),'local_references_checked':checks,'images':len(list((ROOT/'assets/img').glob('*'))),'pdf_documents':len(list((ROOT/'assets/docs').glob('*.pdf'))),'indexable_pages':len(indexable),'issues':issues,'passed':not issues}
 (ROOT/'VALIDATION-REPORT.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print(json.dumps(result,ensure_ascii=False,indent=2))
 raise SystemExit(bool(issues))
