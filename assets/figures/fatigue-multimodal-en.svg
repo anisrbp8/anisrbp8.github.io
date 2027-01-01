@@ -1,39 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="620" viewBox="0 0 1100 620" role="img" aria-labelledby="title" aria-describedby="description" xml:lang="en" lang="en">
-<title id="title">An exploratory approach to fatigue</title><desc id="description">The proposed model would combine facial and eye cues with heart rate, blood pressure and oxygen saturation. This combination still needs to be evaluated.</desc>
+<title id="title">Transfer learning for fatigue detection</title><desc id="description">The project aims to adapt a driver fatigue detection model for older adults. The adapted model needs evaluation. A proposed platform would connect older adults with families and hospital teams.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#315b60"/></marker></defs>
 <rect width="100%" height="100%" fill="#faf9f6"/>
 <g font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#172b3a">
-<text x="32" y="38" text-anchor="start" font-size="18" font-weight="bold" fill="#172b3a">
-<tspan x="32" dy="0">05 / COMPLEMENTARY SOURCES FOR ANALYSIS</tspan>
+<text x="550" y="52" text-anchor="middle" font-size="31" font-weight="bold" fill="#172b3a">
+<tspan x="550" dy="0">Fatigue detection in older adults</tspan>
 </text>
-<path d="M 462 179 L 600 179 L 600 325 L 735 325" fill="none" stroke="#315b60" stroke-width="2.5" marker-end="url(#arrow)"/>
-<path d="M 462 438 L 600 438 L 600 325" fill="none" stroke="#315b60" stroke-width="2.5"/>
-<path d="M 890 376 L 890 490" fill="none" stroke="#315b60" stroke-width="2.5" marker-end="url(#arrow)"/>
-<rect x="30" y="91" width="432" height="181" rx="3" fill="#eef2ef" stroke="#315b60" stroke-width="2"/>
-<text x="246.0" y="144.42999999999998" text-anchor="middle" font-size="22" font-weight="normal" fill="#172b3a">
-<tspan x="246.0" dy="0">Computer vision</tspan>
-<tspan x="246.0" dy="29.700000000000003">Facial expressions</tspan>
-<tspan x="246.0" dy="29.700000000000003">Eye movements</tspan>
-<tspan x="246.0" dy="29.700000000000003">Other visual cues</tspan>
+<rect x="25" y="110" width="295" height="150" rx="3" fill="#eef2ef" stroke="#315b60" stroke-width="2"/>
+<text x="172.5" y="177.63" text-anchor="middle" font-size="22" font-weight="normal" fill="#172b3a">
+<tspan x="172.5" dy="0">Original model</tspan>
+<tspan x="172.5" dy="29.700000000000003">Driver fatigue</tspan>
 </text>
-<rect x="30" y="345" width="432" height="184" rx="3" fill="#eef2ef" stroke="#315b60" stroke-width="2"/>
-<text x="246.0" y="399.93" text-anchor="middle" font-size="22" font-weight="normal" fill="#172b3a">
-<tspan x="246.0" dy="0">Physiological measures</tspan>
-<tspan x="246.0" dy="29.700000000000003">Heart rate</tspan>
-<tspan x="246.0" dy="29.700000000000003">Blood pressure</tspan>
-<tspan x="246.0" dy="29.700000000000003">Oxygen saturation</tspan>
+<path d="M 320 185 L 394 185" fill="none" stroke="#315b60" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="394" y="110" width="312" height="150" rx="3" fill="#172b3a" stroke="#315b60" stroke-width="2"/>
+<text x="550.0" y="193.16" text-anchor="middle" font-size="24" font-weight="normal" fill="#ffffff">
+<tspan x="550.0" dy="0">Transfer learning</tspan>
 </text>
-<rect x="735" y="264" width="335" height="112" rx="3" fill="#172b3a" stroke="#315b60" stroke-width="2"/>
-<text x="902.5" y="312.63" text-anchor="middle" font-size="22" font-weight="normal" fill="#ffffff">
-<tspan x="902.5" dy="0">Machine learning</tspan>
-<tspan x="902.5" dy="29.700000000000003">model</tspan>
+<path d="M 706 185 L 780 185" fill="none" stroke="#315b60" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="780" y="110" width="295" height="150" rx="3" fill="#eef2ef" stroke="#315b60" stroke-width="2"/>
+<text x="927.5" y="177.63" text-anchor="middle" font-size="22" font-weight="normal" fill="#172b3a">
+<tspan x="927.5" dy="0">Model to be evaluated</tspan>
+<tspan x="927.5" dy="29.700000000000003">in older adults</tspan>
 </text>
-<rect x="735" y="490" width="335" height="95" rx="3" fill="#eef2ef" stroke="#315b60" stroke-width="2"/>
-<text x="902.5" y="530.465" text-anchor="middle" font-size="21" font-weight="normal" fill="#172b3a">
-<tspan x="902.5" dy="0">Fatigue</tspan>
-<tspan x="902.5" dy="28.35">analysis</tspan>
+<path d="M 927 260 L 927 319 L 550 319 L 550 369" fill="none" stroke="#315b60" stroke-width="2.5" marker-end="url(#arrow)" stroke-dasharray="7 6"/>
+<rect x="120" y="369" width="860" height="153" rx="3" fill="#eef2ef" stroke="#315b60" stroke-width="2"/>
+<text x="550.0" y="437.125" text-anchor="middle" font-size="25" font-weight="normal" fill="#172b3a">
+<tspan x="550.0" dy="0">Proposed communication platform</tspan>
+<tspan x="550.0" dy="33.75">Older adults, families and hospital teams</tspan>
 </text>
-<text x="32" y="604" text-anchor="start" font-size="17" font-weight="normal" fill="#172b3a">
-<tspan x="32" dy="0">Approach proposed in a seminar. Experimental evaluation is still needed.</tspan>
+<text x="550" y="577" text-anchor="middle" font-size="21" font-weight="normal" fill="#172b3a">
+<tspan x="550" dy="0">The dashed arrow indicates a possible application once the model has been evaluated.</tspan>
 </text>
 </g></svg>

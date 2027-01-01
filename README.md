@@ -36,7 +36,7 @@ Les figures de `recherche.html` et `en/research.html` sont des adaptations vecto
 
 Les figures 2 et 8 de l’article EEG disposent d’agrandissements hébergés sur le site. Les liens vers l’éditeur et les crédits accompagnent leurs descriptions.
 
-Chaque figure dispose de libellés localisés, d’une légende avec source, d’une description HTML complète et d’un lien vers le SVG à sa taille native. La figure de fatigue est une synthèse du texte de la diapositive 4, et non une figure expérimentale présente dans le diaporama. Aucun graphique EEG n’est attribué à ce document, qui n’en contient pas.
+Chaque figure dispose de libellés localisés, d’une légende avec source, d’une description HTML complète et d’un lien vers le SVG à sa taille native. La figure 5 présente le projet décrit par Anis Rojbi sur l’apprentissage par transfert et la détection de la fatigue chez les personnes âgées. Le modèle reste à évaluer, et la plateforme est une application envisagée. Aucun graphique EEG n’est attribué à ce document, qui n’en contient pas.
 
 ## Ergonomie et mise en valeur des recherches
 

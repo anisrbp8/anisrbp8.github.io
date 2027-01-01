@@ -131,7 +131,7 @@
     entries.forEach(([value, name]) => {const option = document.createElement('option');option.value=value;option.textContent=name;select.append(option);});
     group.append(text, select); controls.append(group); return select;
   };
-  const topic = makeSelect('publication-topic', en?'Theme':'Thème', [['',en?'All themes':'Tous les thèmes'],['accessibility',en?'Accessibility and assistive technology':'Accessibilité et assistance'],['bci','BCI / EEG'],['signals',en?'Signals and human activity':'Signaux et activité humaine'],['computing',en?'Computing and communications':'Calcul et communications']]);
+  const topic = makeSelect('publication-topic', en?'Theme':'Thème', [['',en?'All themes':'Tous les thèmes'],['accessibility',en?'Accessibility and assistive technology':'Accessibilité et assistance'],['bci',en?'Brain–computer interfaces and EEG':'Interfaces cerveau-machine et EEG'],['signals',en?'Signals and human activity':'Signaux et activité humaine'],['computing',en?'Computing and communications':'Calcul et communications']]);
   const year = makeSelect('publication-year',en?'Year':'Année',[['',en?'All years':'Toutes les années'],...[...new Set(cards.map(c=>c.dataset.year))].sort().reverse().map(y=>[y,y])]);
   const reset=document.createElement('button');reset.type='button';reset.className='button';reset.textContent=en?'Show all':'Tout afficher';controls.append(reset);
   const status=document.createElement('p');status.id='publication-count';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
@@ -141,6 +141,10 @@
     let count=0;
     cards.forEach(card=>{const show=(!topic.value||card.dataset.topics.split(' ').includes(topic.value))&&(!year.value||card.dataset.year===year.value);card.hidden=!show;if(show)count++;});
     status.textContent=en?`${count} of ${cards.length} publications displayed.`:`${count} publication${count>1?'s':''} affichée${count>1?'s':''} sur ${cards.length}.`;
+    // A native select may clip long options at larger text sizes.
+    const filters = [topic, year].filter(field => field.value)
+      .map(field => field.selectedOptions[0].textContent);
+    if (filters.length) status.textContent += ' ' + filters.join(' · ') + '.';
     if (count === 0) status.textContent += ' ' + emptyHelp;
   };
   const showAll=()=>{topic.value='';year.value='';update();};
@@ -185,15 +189,14 @@
     button.className = 'button citation-copy';
     button.textContent = en ? 'Copy reference' : 'Copier la référence';
     const card = citation.closest('[data-publication]');
-    const title = card.querySelector('h3');
-    const summary = card.querySelector('.citation summary');
-    if (title && summary) {
-      // Keep the visible label first and identify the paper in lists of controls.
-      title.id ||= card.id + '-title';
-      for (const [control, suffix] of [[summary, 'reference'], [button, 'copy']]) {
-        control.id ||= card.id + '-' + suffix;
-        control.setAttribute('aria-labelledby', control.id + ' ' + title.id);
-      }
+    // Use the same short, localised topic on both controls. The summary is
+    // already labelled in the HTML, including when scripts are disabled.
+    const topic = card.querySelector('.citation summary [data-reference-topic]');
+    if (topic) {
+      button.append(topic.cloneNode(true));
+    } else {
+      const title = card.querySelector('h3');
+      if (title) button.setAttribute('aria-label', button.textContent + ' — ' + title.textContent);
     }
     const feedback = document.createElement('p');
     feedback.className = 'copy-status';

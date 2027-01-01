@@ -7,6 +7,25 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8890';
 const server=process.env.BASE_URL?null:spawn('python3',['-m','http.server','8890','--bind','127.0.0.1','--directory',root],{stdio:'ignore'});
 const checks=[];let browser,runError=null;
 async function check(name,fn){try{await fn();checks.push({name,passed:true});}catch(e){checks.push({name,passed:false,error:e.message});}}
+async function checkReferences(page, en, enhanced) {
+ const cards=page.locator('[data-publication]');
+ assert.equal(await cards.locator('.figure-description [data-reference-topic]').count(),0);
+ const topics=await cards.locator('.citation > summary [data-reference-topic]').allTextContents();
+ assert.equal(topics.length,17);
+ assert.equal(new Set(topics).size,17);
+ for(const [i,card] of (await cards.all()).entries()) {
+  const year=await card.getAttribute('data-year');
+  assert.ok(topics[i].endsWith(', '+year));
+  const summary=card.locator('.citation > summary');
+  const name=(en?'Bibliographic reference':'Référence bibliographique')+topics[i];
+  assert.ok((await summary.ariaSnapshot()).includes(name),name);
+  assert.equal((await summary.textContent()).trim(),name);
+  if(enhanced) {
+   const copy=(en?'Copy reference':'Copier la référence')+topics[i];
+   assert.equal(await card.getByRole('button',{name:copy,exact:true,includeHidden:true}).count(),1);
+  }
+ }
+}
 (async()=>{
  try{
   if(server)for(let i=0;i<30;i++){try{await fetch(base);break}catch{await new Promise(r=>setTimeout(r,200));}}
@@ -40,6 +59,9 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     assert.ok(page.url().endsWith('publications.html#eeg-2025'));assert.ok(await page.locator('#eeg-2025').isVisible());
     assert.equal(await page.locator('#eeg-2025 .doi-link').getAttribute('href'),'https://doi.org/10.3389/fninf.2025.1521805');
    });
+   await check(label+' unique reference and copy labels with topic and year',async()=>{
+    await checkReferences(page,en,true);
+   });
    await check(label+' filters combine, announce empty result, and direct anchors reveal papers',async()=>{
     const total=await page.locator('[data-publication]').count();
     assert.equal(total,17,'The reviewed bibliography contains 17 distinct references');
@@ -48,6 +70,16 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     await page.locator('.page-toc a[href="#eeg-2025"]').click();assert.equal(await page.locator('[data-publication]:visible').count(),total);
     await page.locator('#publication-year').selectOption('2023');assert.equal(await page.locator('[data-publication]:visible').count(),2);
     await page.locator('.publication-filters button').click();
+   });
+   await check(label+' active publication filters remain readable outside the select',async()=>{
+    const select=page.locator('#publication-topic');
+    await select.selectOption('bci');
+    const chosen=await select.locator('option:checked').innerText();
+    const count=page.locator('#publication-count');
+    assert.ok((await count.innerText()).includes(chosen));
+    assert.ok(await count.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await page.locator('.publication-filters button').click();
+    assert.ok(!(await count.innerText()).includes(chosen));
    });
    await check(label+' ICMV 2026 reference is unique and available through the year filter',async()=>{
     await page.locator('#publication-year').selectOption('2026');
@@ -94,7 +126,11 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
    await page.locator('.figure-collection > summary').focus();
    await page.keyboard.press('Enter');
    const figures=await page.locator('main .research-figure').all();
-   await check(label+' all nine research figures are present',async()=>assert.equal(figures.length,9));
+   await check(label+' all nine research figures are present',async()=>{
+    assert.equal(figures.length,9);
+    const names=await page.locator('.research-figure .figure-description > summary').allTextContents();
+    assert.equal(new Set(names).size,9);
+   });
    for(const figure of figures){
     const id=await figure.getAttribute('id');
     await check(`${label} ${id}: text alternative and local full-size image`,async()=>{
@@ -258,6 +294,7 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
    const prefix=en?'en/':'',ctx=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:900}}),page=await ctx.newPage();
    await check((en?'EN':'FR')+' no-JavaScript bibliography and figures',async()=>{
     await page.goto(base+'/'+prefix+'publications.html');const total=await page.locator('[data-publication]').count();assert.equal(total,17);assert.equal(await page.locator('[data-publication]:visible').count(),total);assert.equal(await page.locator('.publication-filters').count(),0);assert.ok(await page.locator('#fatigue-2026').isVisible());
+    await checkReferences(page,en,false);
     await page.locator('#eeg-2025 .citation summary').click();assert.ok(await page.locator('#eeg-2025 [data-citation]').isVisible());
     await page.goto(base+'/'+prefix+(en?'research.html':'recherche.html'));await page.locator('#article-figure-8 [data-figure-open]').click();assert.match(page.url(),/fninf-19-1521805-g0008.webp$/);
    });
