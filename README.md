@@ -41,3 +41,19 @@ Chaque figure dispose de libellés localisés, d’une légende avec source, d�
 ## Ergonomie et mise en valeur des recherches
 
 Voir le [rapport du 15 novembre 2026](audit/ux-2026-11-15/README.md) pour les constats, changements, sources scientifiques, captures avant/après et limites des vérifications. Les filtres utilisent les attributs `data-year` et `data-topics` des publications ; la référence visible dans `data-citation` est le texte proposé à la copie. Les liens `data-figure-open` restent des liens directs utilisables sans JavaScript.
+
+### Rejouer les contrôles de publication
+
+Après une modification des feuilles de style ou des scripts, exécuter `python3 scripts/asset_versions.py` puis `python3 scripts/qa.py`. Le premier synchronise les URL des ressources sur les pages françaises et anglaises à partir du contenu des fichiers. Le second signale une version périmée sans la modifier.
+
+Depuis la racine du dépôt, avec Node 22 et Python 3, exécuter les commandes suivantes.
+
+```sh
+(cd scripts/accessibility && npm ci --ignore-scripts && npx playwright install chromium)
+node scripts/accessibility/ux.cjs
+node scripts/accessibility/interaction.cjs
+```
+
+Le parcours sans JavaScript utilise deux tabulations depuis le message puis la touche Entrée. Les réponses 422, 200 et 303 sont produites dans le navigateur. Les assertions portent sur le POST, son contenu, les retours arrière et la destination finale. Elles ne prouvent ni la réception d’un courriel ni la configuration d’une redirection chez le prestataire.
+
+Pour comparer les 34 documents publiés au code du déploiement, exécuter `BASE_URL=https://anisrojbi.fr node scripts/accessibility/ux.cjs` depuis la révision publiée. Les résultats se trouvent dans `test-output/ux-results.json`.
