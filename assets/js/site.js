@@ -62,7 +62,7 @@
     });
 
     panel.addEventListener('click', (event) => {
-      if (event.target.closest('a')) setOpen(false);
+      if (!event.defaultPrevented && event.target.closest('a')) setOpen(false);
     });
 
     document.addEventListener('click', (event) => {
@@ -146,7 +146,13 @@
   const showAll=()=>{topic.value='';year.value='';update();};
   topic.addEventListener('change',update);year.addEventListener('change',update);reset.addEventListener('click',showAll);
   // A direct bibliography anchor must remain reachable after filtering.
-  const revealHash=()=>{const target=cards.find(c=>'#'+c.id===location.hash);if(target?.hidden){showAll();target.scrollIntoView();}};
+  const languageLinks = document.querySelectorAll('header a[hreflang]');
+  const revealHash = () => {
+    const target = cards.find(card => '#' + card.id === location.hash);
+    languageLinks.forEach(link => { link.hash = target ? target.id : ''; });
+    if (target?.hidden) { showAll(); target.scrollIntoView(); }
+  };
+  revealHash();
   window.addEventListener('hashchange',revealHash);
   document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&cards.some(c=>'#'+c.id===a.getAttribute('href')&&c.hidden))showAll();});
   update();
@@ -178,6 +184,17 @@
     button.type = 'button';
     button.className = 'button citation-copy';
     button.textContent = en ? 'Copy reference' : 'Copier la référence';
+    const card = citation.closest('[data-publication]');
+    const title = card.querySelector('h3');
+    const summary = card.querySelector('.citation summary');
+    if (title && summary) {
+      // Keep the visible label first and identify the paper in lists of controls.
+      title.id ||= card.id + '-title';
+      for (const [control, suffix] of [[summary, 'reference'], [button, 'copy']]) {
+        control.id ||= card.id + '-' + suffix;
+        control.setAttribute('aria-labelledby', control.id + ' ' + title.id);
+      }
+    }
     const feedback = document.createElement('p');
     feedback.className = 'copy-status';
     feedback.setAttribute('role', 'status');
@@ -274,15 +291,28 @@
     else root.removeAttribute('data-reading-space');
   };
   try {apply(valid(JSON.parse(localStorage.getItem(key))));} catch {apply(defaults);}
-  const update = () => {
+  // Reflow can move the active control above or below the viewport.
+  // Never move focus back if the reader has already tabbed away.
+  const keepInView = (control) => {
+    requestAnimationFrame(() => {
+      if (document.activeElement !== control) return;
+      const rect = control.getBoundingClientRect();
+      if (rect.top < 8 || rect.bottom > window.innerHeight - 8) {
+        control.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
+      }
+    });
+  };
+  const update = (event) => {
     const value = valid({theme:theme.value,size:size.value,spacing:spacing.checked});
     apply(value);
+    keepInView(event.currentTarget);
     try {localStorage.setItem(key,JSON.stringify(value));} catch { /* Preferences remain usable for this page. */ }
     status.textContent = root.lang === 'en' ? 'Reading preferences applied.' : 'Préférences de lecture appliquées.';
   };
   [theme,size,spacing].forEach(control => control.addEventListener('change', update));
   reset.addEventListener('click', () => {
     apply(defaults);
+    keepInView(reset);
     try {localStorage.removeItem(key);} catch { /* Storage may be unavailable. */ }
     status.textContent = root.lang === 'en' ? 'Default reading preferences restored.' : 'Réglages de lecture par défaut rétablis.';
   });
@@ -298,6 +328,30 @@
       const reason = new URLSearchParams(window.location.search).get('motif');
       if ([...subject.options].some(option => option.value === reason)) subject.value = reason;
     }
+    // Keep only the predefined topic and the form anchor across languages.
+    // Free text stays in the current document, never in the URL or in storage.
+    const languageLinks = document.querySelectorAll('header a[hreflang]');
+    const syncLanguage = () => {
+      const topic = subject?.selectedOptions[0]?.value;
+      languageLinks.forEach(link => {
+        link.search = topic ? new URLSearchParams({motif: topic}).toString() : '';
+        link.hash = location.hash === '#contact-form' ? 'contact-form' : '';
+      });
+    };
+    syncLanguage();
+    subject?.addEventListener('change', syncLanguage);
+    window.addEventListener('hashchange', syncLanguage);
+    window.addEventListener('pageshow', syncLanguage);
+    form.addEventListener('reset', () => requestAnimationFrame(syncLanguage));
+    languageLinks.forEach(link => link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+      const draft = ['name', 'email', 'organization', 'message'].some(key => form.elements.namedItem(key)?.value.trim());
+      if (!draft) return;
+      const warning = document.documentElement.lang === 'en'
+        ? 'Switching languages will clear the text you entered in the form. Continue?'
+        : 'Changer de langue effacera le texte saisi dans le formulaire. Continuer ?';
+      if (!window.confirm(warning)) event.preventDefault();
+    }));
     const receiptTemplate = form.querySelector('[data-receipt-template]');
     let receipt;
     const status = form.querySelector('[data-form-status]');

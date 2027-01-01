@@ -96,6 +96,41 @@ const record = (test, passed, detail) => checks.push({test,passed,detail});
    record(file+' forced colours focus is outlined',await page.evaluate(()=>{const s=getComputedStyle(document.activeElement);return s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=3;}));
    await page.emulateMedia({forcedColors:'none'});
   }
+  // Test reflow while the user is still on the control that changed the layout.
+  for (const file of ['parcours.html','en/profile.html']) {
+   const reader=await browser.newPage({viewport:{width:320,height:640}});
+   await reader.goto('http://127.0.0.1:8880/'+file);
+   const activeVisible=id=>reader.waitForFunction(id=>{
+    const active=document.activeElement,box=active.getBoundingClientRect();
+    return active.id===id && box.top>=0 && box.bottom<=innerHeight;
+   },id,{timeout:3500}).then(()=>true,()=>false);
+   await reader.locator('.reading-tools summary').press('Enter');
+   await reader.locator('#reading-size').press('End');
+   record(file+' enlarged text retains visible keyboard focus',
+    await reader.locator('#reading-size').inputValue()==='200' && await activeVisible('reading-size'));
+   await reader.setViewportSize({width:1121,height:800});
+   record(file+' at 200% the job heading fits next to its date',
+    await reader.locator('.career-item h3').first().evaluate(h=>h.clientWidth>=innerWidth/2));
+   await reader.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+   await reader.locator('.back-to-top').waitFor({state:'visible'});
+   record(file+' full footer clears the floating link',await reader.evaluate(()=>
+    document.querySelector('.footer-bottom').getBoundingClientRect().bottom<=
+    document.querySelector('.back-to-top').getBoundingClientRect().top));
+   await reader.setViewportSize({width:640,height:200});
+   await reader.locator('.mobile-menu-toggle').press('Enter');
+   await reader.keyboard.press('Tab');
+   record(file+' first navigation link fits in the short menu',await reader.evaluate(()=>{
+    const link=document.activeElement;
+    return link.matches('.mobile-panel a') && link.offsetHeight<=link.closest('.mobile-panel').clientHeight;
+   }));
+   await reader.keyboard.press('Escape');
+   await reader.setViewportSize({width:320,height:640});
+   await reader.locator('#reading-space').press('Space');
+   await reader.keyboard.press('Tab');
+   await reader.keyboard.press('Enter');
+   record(file+' reset retains visible keyboard focus',await activeVisible('reading-reset'));
+   await reader.close();
+  }
   // Contact form: verify native validation and accessible feedback without sending real messages.
   for (const file of ['contact.html','en/contact.html']) {
    const formPage=await browser.newPage({viewport:{width:320,height:900}});

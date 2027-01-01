@@ -126,11 +126,12 @@ for p,page in parsed.items():
  legal='legal-notice.html' if en else 'mentions-legales.html'
  if sum(Path(urlsplit(link).path).name==legal for link in page.footer_links)!=1:
   issues.append([rel,'Missing or duplicated legal notice link'])
- home=parsed[ROOT / ('en/index.html' if en else 'index.html')]
+ # Each translation reports its own update month. Check dated pages against
+ # their structured metadata and the sitemap instead of the homepage.
  prefix='Updated ' if en else 'Mise à jour en '
- date=next((item for item in home.footer_text if item.startswith(prefix)),None)
- if date is None or date not in page.footer_text:
-  issues.append([rel,'Footer update date differs from the home page'])
+ dates=[item for item in page.footer_text if item.startswith(prefix)]
+ if len(dates)!=1:
+  issues.append([rel,'Expected one footer update date'])
  if page.forms:
   next_url='https://'+ORIGIN+('/en/thank-you.html' if en else '/merci.html')
   if page.form_fields.get('_next',{}).get('value')!=next_url or page.form_fields.get('subject',{}).get('tag')!='select':
@@ -230,6 +231,11 @@ for p,page in parsed.items():
    seo_issue(rel,'JSON-LD page metadata differs from HTML')
   if str(web.get('dateModified',''))[:10]!=sitemap.get(url):
    seo_issue(rel,'Sitemap lastmod differs from JSON-LD dateModified')
+  months=('January February March April May June July August September October November December' if page.lang=='en' else 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre').split()
+  year,month,_=sitemap[url].split('-')
+  update=('Updated ' if page.lang=='en' else 'Mise à jour en ')+months[int(month)-1]+' '+year
+  if update not in page.footer_text:
+   seo_issue(rel,'Footer month differs from this page’s last modification date')
   if person.get('@id')!=person_id or website.get('publisher',{}).get('@id')!=person_id:
    seo_issue(rel,'Inconsistent Person identity')
   if web.get('@type')=='ProfilePage' and web.get('mainEntity',{}).get('@id')!=person_id:
