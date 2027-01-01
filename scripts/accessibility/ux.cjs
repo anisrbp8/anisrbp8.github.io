@@ -360,6 +360,22 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     // profiles and confirmations, not just the deployment's home page.
     assert.ok((await response.body()).equals(fs.readFileSync(path.join(root,file))),
       file+' does not match the checked-out revision');
+    // A cached CV or biography can outlive its HTML source at the same URL.
+    // Check the download reached by the visitor, including the language.
+    if (['cv.html','en/cv.html','biographie.html','en/biography.html'].includes(file)) {
+     const href=await noScriptPage.locator('.document-prose a[href$=".pdf"]').getAttribute('href');
+     const pdf=new URL(href,noScriptPage.url());
+     assert.equal(pdf.origin,new URL(base).origin);
+     assert.match(pdf.pathname,/^\/assets\/docs\/[a-zA-Z0-9_-]+\.pdf$/);
+     assert.ok(pdf.pathname.includes(file.startsWith('en/') ? '_EN_' : '_FR_'));
+     const download=await noScriptPage.request.get(pdf.href,{maxRedirects:0});
+     assert.equal(download.status(),200);
+     const bytes=await download.body();
+     assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
+     assert.ok(bytes.equals(fs.readFileSync(path.join(root,pdf.pathname.slice(1)))),
+       pdf.pathname+' does not match the checked-out revision');
+     console.log(file+': verified '+pdf.pathname+' ('+bytes.length+' bytes)');
+    }
     if(file==='404.html') {
      assert.match(await noScriptPage.title(),/Page introuvable/);
      assert.match(await noScriptPage.locator('meta[name="robots"]').getAttribute('content'),/noindex/);

@@ -56,4 +56,10 @@ node scripts/accessibility/interaction.cjs
 
 Le parcours sans JavaScript utilise deux tabulations depuis le message puis la touche Entrée. Les réponses 422, 200 et 303 sont produites dans le navigateur. Les assertions portent sur le POST, son contenu, les retours arrière et la destination finale. Elles ne prouvent ni la réception d’un courriel ni la configuration d’une redirection chez le prestataire.
 
-Pour comparer les 34 documents publiés au code du déploiement, exécuter `BASE_URL=https://anisrojbi.fr node scripts/accessibility/ux.cjs` depuis la révision publiée. Les résultats se trouvent dans `test-output/ux-results.json`.
+Pour comparer les 34 pages HTML et les quatre PDF publiés au code du déploiement, exécuter `BASE_URL=https://anisrojbi.fr node scripts/accessibility/ux.cjs` depuis la révision publiée. Les résultats se trouvent dans `test-output/ux-results.json`.
+
+### Vérifier les CV et les biographies
+
+Les textes des CV et des biographies proviennent du contenu principal des pages HTML correspondantes. Après une modification, régénérer les documents avec `scripts/build_profile_documents.py` et relire chaque page avant le remplacement dans `assets/docs`.
+
+Exécuter `python3 scripts/check_profile_documents.py` avec Python 3, lxml et les outils Poppler `pdftotext` et `pdftohtml`. Ce contrôle local compare le texte alphanumérique normalisé et les destinations des liens de chaque document, y compris les liens de retour vers le site. Il ignore la ponctuation, la disposition et la répétition d’un même lien. Vérifier séparément les titres, le balisage, l’ordre de lecture et les liens en contexte.
