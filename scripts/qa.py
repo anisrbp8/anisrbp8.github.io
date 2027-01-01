@@ -3,6 +3,7 @@
 from pathlib import Path
 from collections import Counter
 import csv
+from asset_versions import versions, versioned
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote, parse_qs
 import json,re,xml.etree.ElementTree as ET
@@ -103,8 +104,11 @@ statements = {
 for name, result in statements.items():
     if f'<strong id="audit-result">{result}</strong>' not in (ROOT / name).read_text():
         issues.append([name, 'The published result must agree with the audit matrix'])
+asset_hashes = versions()
 for p,page in parsed.items():
  rel=str(p.relative_to(ROOT));text=p.read_text()
+ if versioned(text, asset_hashes) != text:
+  issues.append([rel,'Stale CSS/JS version. Run python3 scripts/asset_versions.py'])
  public_path=rel.removesuffix('index.html') if p.name=='index.html' else rel
  url='https://'+ORIGIN+'/'+public_path
  if page.canonicals!=[url]:issues.append([rel,'Expected a single self-referencing canonical URL'])
@@ -133,6 +137,8 @@ for p,page in parsed.items():
  if len(dates)!=1:
   issues.append([rel,'Expected one footer update date'])
  if page.forms:
+  if page.form_fields.get('_language',{}).get('value')!=page.lang:
+   issues.append([rel,'Contact language does not match the page'])
   next_url='https://'+ORIGIN+('/en/thank-you.html' if en else '/merci.html')
   if page.form_fields.get('_next',{}).get('value')!=next_url or page.form_fields.get('subject',{}).get('tag')!='select':
    issues.append([rel,'Incorrect confirmation target or subject selector'])

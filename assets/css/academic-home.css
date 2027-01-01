@@ -49,3 +49,25 @@
 .identity-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.25rem 1.5rem;list-style:none;padding:0;margin:.5rem 0 0}
 .identity-links li{min-width:0}
 .identity-links a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:100%;text-underline-offset:.2em;overflow-wrap:anywhere}
+
+/* The site's text size can double without changing viewport breakpoints. */
+@media (max-width: 70rem) {
+  html[data-reading-size] .hero-grid,
+  html[data-reading-size] .theme-grid,
+  html[data-reading-size] .dated-news li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+  }
+  html[data-reading-size] .hero-visual {
+    width: 100%;
+    max-width: 36rem;
+  }
+  html[data-reading-size] .hero-visual .portrait-shell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+  }
+  html[data-reading-size] .portrait-shell picture { flex: 0 1 min(7rem, 160px); }
+  html[data-reading-size] .portrait-caption { flex: 1 1 10rem; margin: 0; }
+}

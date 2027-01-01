@@ -190,6 +190,71 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
    await ctx.close();
   }
   for(const en of [false,true]){
+   const prefix=en?'en/':'', language=en?'EN':'FR';
+   const ctx=await browser.newContext({viewport:{width:641,height:900},reducedMotion:'reduce'});
+   const page=await ctx.newPage();
+   await check(language+' enlarged text keeps the introduction, news and EEG stages readable',async()=>{
+    await page.goto(base+'/'+prefix+'index.html');
+    await page.locator('.reading-tools > summary').click();
+    await page.locator('#reading-size').selectOption('200');
+    await page.locator('#reading-space').check();
+    // Check inside the grids. A very narrow column can still fit the viewport.
+    for(const width of [641,768,833]){
+     await page.setViewportSize({width,height:900});
+     const widths=await page.locator('.hero-lead, .dated-news li > p').evaluateAll(nodes=>
+      nodes.map(n=>Math.round(n.getBoundingClientRect().width)));
+     assert.equal(widths.length,4);
+     const headings=await page.locator('.theme-grid h3').evaluateAll(nodes=>nodes.map(n=>n.clientWidth));
+     assert.ok(headings.length && headings.every(w=>w>=width*0.75),'Narrow research headings: '+headings);
+     assert.ok(widths.every(w=>w>=width*0.75),width+'px: '+widths.join(', '));
+    }
+    await page.goto(base+'/'+prefix+(en?'research.html':'recherche.html'));
+    assert.equal(await page.locator('html').getAttribute('data-reading-size'),'200');
+    const stages=await page.locator('.flow-node').evaluateAll(nodes=>nodes.map(n=>n.clientWidth));
+    assert.equal(stages.length,5);
+    assert.ok(stages.every(w=>w>=600),'Narrow EEG stages: '+stages.join(', '));
+   });
+   await check(language+' topic guidance and draft warning work when switching language',async()=>{
+    await page.setViewportSize({width:320,height:900});
+    const url=base+'/'+prefix+'contact.html?motif=partenariat#contact-form';
+    await page.goto(url);
+    const select=page.locator('#contact-subject'), message=page.locator('#contact-message');
+    assert.equal(await select.inputValue(),'partenariat');
+    assert.ok(await page.locator('#subject-help [data-topic="partenariat"]').isVisible());
+    for(const topic of ['candidature','collaboration','entreprise','association','autre','partenariat']){
+     await select.selectOption(topic);
+     const help=page.locator('#subject-help span:visible');
+     assert.equal(await help.count(),1);
+     assert.equal(await help.getAttribute('data-topic'),topic);
+     assert.ok(await help.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1));
+    }
+    const draft='Private draft / brouillon';
+    await message.fill(draft);
+    const switcher=page.locator('header .lang-link');
+    const target=base+'/'+(en?'':'en/')+'contact.html?motif=partenariat#contact-form';
+    assert.equal(await switcher.evaluate(a=>a.href),target);
+    const dialogs=[];
+    page.on('dialog',async dialog=>{
+     dialogs.push([dialog.type(),dialog.message()]);
+     if(dialogs.length===1) await dialog.dismiss(); else await dialog.accept();
+    });
+    await switcher.press('Enter');
+    assert.equal(page.url(),url);
+    assert.equal(await message.inputValue(),draft);
+    await page.locator('.mobile-menu-toggle').press('Enter');
+    const mobile=page.locator('.mobile-panel a[hreflang]');
+    assert.equal(await mobile.evaluate(a=>a.href),target);
+    await mobile.focus();
+    await Promise.all([page.waitForURL(target),page.keyboard.press('Enter')]);
+    assert.deepEqual(dialogs.map(d=>d[0]),['confirm','confirm']);
+    for(const [,text] of dialogs) assert.match(text,en?/clear the text/:/effacera le texte/);
+    assert.equal(await message.inputValue(),'');
+    assert.equal(await select.inputValue(),'partenariat');
+    assert.equal(await page.locator('html').getAttribute('lang'),en?'fr':'en');
+   });
+   await ctx.close();
+  }
+  for(const en of [false,true]){
    const prefix=en?'en/':'',ctx=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:900}}),page=await ctx.newPage();
    await check((en?'EN':'FR')+' no-JavaScript bibliography and figures',async()=>{
     await page.goto(base+'/'+prefix+'publications.html');const total=await page.locator('[data-publication]').count();assert.equal(total,17);assert.equal(await page.locator('[data-publication]:visible').count(),total);assert.equal(await page.locator('.publication-filters').count(),0);assert.ok(await page.locator('#fatigue-2026').isVisible());
@@ -211,37 +276,74 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
     const endpoint=await form.getAttribute('action');
     const contactURL=page.url();
     assert.match(await form.locator('noscript').innerText(),en ? /Back button/ : /bouton Retour/);
-    // The standard provider receipt is the current configuration. Also exercise
-    // the local destination requested by _next if a redirect is enabled later.
-    let submission, redirectToSite;
-    await page.route(endpoint,async route=>{
-     submission=new URLSearchParams(route.request().postData());
-     if(redirectToSite) await route.fulfill({status:303,headers:{Location:base+'/'+receipt}});
-     else await route.fulfill({status:200,contentType:'text/plain',body:'Simulated provider receipt'});
+    // Keep the native keyboard submission. Intercept every POST in this page,
+    // even if a future regression changes the action. Never forward test data.
+    assert.equal(endpoint,'https://formspree.io/f/mwlpbykp');
+    assert.equal((await form.getAttribute('method')).toUpperCase(),'POST');
+    const requests=[];
+    let status;
+    await page.route('**/*',async route=>{
+     const request=route.request();
+     if(request.url()===endpoint && request.method()==='POST'){
+      requests.push(request);
+      if(status===303) return route.fulfill({status,headers:{Location:base+'/'+receipt}});
+      return route.fulfill({status,contentType:'text/plain',body:'Simulated response '+status});
+     }
+     if(request.method()==='GET' && new URL(request.url()).origin===new URL(base).origin)
+      return route.continue();
+     return route.abort();
     });
-    for(const localRedirect of [false,true]){
-     redirectToSite=localRedirect;
-     submission=null;
+    const submit=form.locator('[type=submit]');
+    const message='Intercepted in the browser. Essai été & +';
+    for (status of [422,200,303]){
+     const destination=status===303 ? base+'/'+receipt : endpoint;
+     const before=requests.length;
      await form.locator('[name=name]').fill('Local test');
      await form.locator('[name=email]').fill('test@example.org');
      await form.locator('[name=subject]').selectOption('entreprise');
-     await form.locator('[name=message]').fill('Intercepted in the browser.');
-     const submit=form.locator('[type=submit]');
-     await submit.focus();
+     assert.ok(await form.locator('#subject-help [data-topic="entreprise"]').isVisible());
+     await form.locator('[name=message]').fill(message);
+     // From the message, Tab visits the privacy link and then Send.
+     await page.keyboard.press('Tab');
+     assert.ok(await form.locator('a[href]').evaluate(link=>link===document.activeElement));
+     await page.keyboard.press('Tab');
      assert.ok(await submit.evaluate(button=>document.activeElement===button));
-     // Wait for the simulated destination explicitly, including the 303 case.
-     await Promise.all([
-      page.waitForURL(localRedirect ? base+'/'+receipt : endpoint),
+     // Listen before pressing Enter, separately observing the POST and the
+     // resulting document. A timeout now identifies the missing event.
+     const [response]=await Promise.all([
+      page.waitForResponse(endpoint),
+      page.waitForURL(destination),
       page.keyboard.press('Enter')
      ]);
+     assert.equal(requests.length,before+1,'Expected exactly one intercepted POST');
+     const request=requests[before];
+     assert.equal(response.status(),status);
+     assert.equal(response.request(),request);
+     assert.ok(request.isNavigationRequest());
+     assert.match(request.headers()['content-type'],/^application\/x-www-form-urlencoded/);
+     const submission=new URLSearchParams(request.postData());
+     assert.deepEqual([...submission.keys()].sort(),['_gotcha','_language','_next','email','message','name','organization','subject']);
      assert.equal(submission.get('_language'),en ? 'en' : 'fr');
      assert.equal(submission.get('_next'),target);
      assert.equal(submission.get('subject'),'entreprise');
-     if(!localRedirect){
+     assert.equal(submission.get('name'),'Local test');
+     assert.equal(submission.get('email'),'test@example.org');
+     assert.equal(submission.get('message'),message);
+     assert.equal(submission.get('organization'),'');
+     assert.equal(submission.get('_gotcha'),'');
+     if(status!==303){
+      assert.equal((await page.locator('body').innerText()).trim(),'Simulated response '+status);
       await page.goBack();
       assert.equal(page.url(),contactURL);
       assert.ok(await form.isVisible());
+      assert.equal(await form.locator('[name=message]').inputValue(),message);
+      assert.equal(await form.locator('[name=subject]').inputValue(),'entreprise');
+     }else{
+      assert.equal(request.redirectedTo()?.method(),'GET');
+      assert.equal(request.redirectedTo()?.url(),destination);
+      assert.equal(await page.locator('html').getAttribute('lang'),en?'en':'fr');
      }
+     console.log(prefix+'contact.html: intercepted one native POST, HTTP '+status+' verified');
     }
     assert.ok(await page.locator(`main a[href="${en ? '/en/' : '/'}"]`).first().isVisible());
     assert.ok(await page.locator('main a[href="contact.html"]').last().isVisible());
@@ -254,6 +356,10 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
    await check(file+' essential content remains available without JavaScript',async()=>{
     const response=await noScriptPage.goto(base+'/'+file);
     assert.equal(response.status(),200,'The requested HTML document must be served successfully');
+    // Check the actual bytes used for each journey, including both forms,
+    // profiles and confirmations, not just the deployment's home page.
+    assert.ok((await response.body()).equals(fs.readFileSync(path.join(root,file))),
+      file+' does not match the checked-out revision');
     if(file==='404.html') {
      assert.match(await noScriptPage.title(),/Page introuvable/);
      assert.match(await noScriptPage.locator('meta[name="robots"]').getAttribute('content'),/noindex/);

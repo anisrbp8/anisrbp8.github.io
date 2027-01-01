@@ -105,9 +105,14 @@ const record = (test, passed, detail) => checks.push({test,passed,detail});
     return active.id===id && box.top>=0 && box.bottom<=innerHeight;
    },id,{timeout:3500}).then(()=>true,()=>false);
    await reader.locator('.reading-tools summary').press('Enter');
+   record(file+' reading status is exposed before the first preference change',
+    await reader.locator('.reading-tools').getByRole('status').count()===1
+    && await reader.locator('#reading-status').getAttribute('aria-live')==='polite');
    await reader.locator('#reading-size').press('End');
    record(file+' enlarged text retains visible keyboard focus',
     await reader.locator('#reading-size').inputValue()==='200' && await activeVisible('reading-size'));
+   record(file+' profile details use the available width at 320px and 200%',
+    await reader.locator('.profile-aside h2').evaluateAll(headings=>headings.length===2 && headings.every(h=>h.clientWidth>=innerWidth*0.75)));
    await reader.setViewportSize({width:1121,height:800});
    record(file+' at 200% the job heading fits next to its date',
     await reader.locator('.career-item h3').first().evaluate(h=>h.clientWidth>=innerWidth/2));
