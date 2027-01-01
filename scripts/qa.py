@@ -2,6 +2,7 @@
 """Validate the deployed site's local navigation and asset graph."""
 from pathlib import Path
 from collections import Counter
+from datetime import datetime
 import csv
 from asset_versions import versions, versioned
 from html.parser import HTMLParser
@@ -237,6 +238,14 @@ for p,page in parsed.items():
    seo_issue(rel,'JSON-LD page metadata differs from HTML')
   if str(web.get('dateModified',''))[:10]!=sitemap.get(url):
    seo_issue(rel,'Sitemap lastmod differs from JSON-LD dateModified')
+  if web.get('@type')=='ProfilePage':
+   modified=str(web.get('dateModified',''))
+   try:
+    instant=datetime.fromisoformat(modified.replace('Z','+00:00'))
+    if 'T' not in modified or instant.utcoffset() is None:
+     raise ValueError
+   except ValueError:
+    seo_issue(rel,'ProfilePage dateModified must include a time and UTC offset')
   months=('January February March April May June July August September October November December' if page.lang=='en' else 'janvier février mars avril mai juin juillet août septembre octobre novembre décembre').split()
   year,month,_=sitemap[url].split('-')
   update=('Updated ' if page.lang=='en' else 'Mise à jour en ')+months[int(month)-1]+' '+year
