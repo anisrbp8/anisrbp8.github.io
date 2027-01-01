@@ -229,6 +229,33 @@ async function checkReferences(page, en, enhanced) {
    const prefix=en?'en/':'', language=en?'EN':'FR';
    const ctx=await browser.newContext({viewport:{width:641,height:900},reducedMotion:'reduce'});
    const page=await ctx.newPage();
+   await check(language+' research links stay clear of the floating back-to-top link',async()=>{
+    const mobile=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    try{
+     await mobile.goto(base+'/'+(en?'en/research.html#area-2':'recherche.html#axe-2'));
+     const back=mobile.locator('.back-to-top');
+     await back.waitFor({state:'visible'});
+     for(const size of ['100','200']){
+      if(size==='200'){
+       await mobile.locator('.reading-tools > summary').click();
+       await mobile.locator('#reading-size').selectOption(size);
+       await mobile.locator('main .related-links').first().scrollIntoViewIfNeeded();
+       await back.waitFor({state:'visible'});
+      }
+      for(const width of [390,320,768,833,960,1121,1440]){
+       await mobile.setViewportSize({width,height:844});
+       const edge=(await back.boundingBox()).x;
+       // A visitor may stop scrolling with any one of these links beside the arrow.
+       const links=await mobile.locator('main .related-links a').evaluateAll(items=>items.map(a=>({
+        text:a.innerText,right:a.getBoundingClientRect().right,overflow:a.scrollWidth>a.clientWidth+1
+       })));
+       assert.ok(links.length>=3);
+       for(const link of links)assert.ok(link.right<=edge && !link.overflow,
+        width+'px at '+size+'%: '+link.text+' (right '+link.right+', button starts at '+edge+')');
+      }
+     }
+    }finally{await mobile.close()}
+   });
    await check(language+' enlarged text keeps the introduction, news and EEG stages readable',async()=>{
     await page.goto(base+'/'+prefix+'index.html');
     await page.locator('.reading-tools > summary').click();
