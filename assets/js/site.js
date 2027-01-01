@@ -152,7 +152,7 @@
   update();
 })();
 
-// Use the same clipboard fallback for publication references and media biographies.
+// Offer a selection fallback when copying publication references.
 (() => {
   const en = document.documentElement.lang === 'en';
   const bindCopy = (button, source, status, message) => {
@@ -184,13 +184,6 @@
     feedback.setAttribute('aria-atomic', 'true');
     citation.after(button, feedback);
     bindCopy(button, citation, feedback, en ? 'Reference copied.' : 'Référence copiée.');
-  });
-  const status = document.querySelector('[data-bio-status]');
-  document.querySelectorAll('[data-copy-bio]').forEach(button => {
-    const bio = document.getElementById(button.dataset.copyBio);
-    if (bio && status) {
-      bindCopy(button, bio, status, en ? 'Text copied to the clipboard.' : 'Texte copié dans le presse-papiers.');
-    }
   });
 })();
 

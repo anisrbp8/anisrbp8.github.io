@@ -167,19 +167,22 @@ async function check(name,fn){try{await fn();checks.push({name,passed:true});}ca
      assert.equal(await select.inputValue(),reason==='unknown'?'':reason);
     }
    });
-   await check(label+' copy the two conference biographies',async()=>{
-    await page.goto(base+'/'+prefix+(en?'profile.html':'parcours.html'));
-    for(const [id,words] of [['bio-short',50],['bio-conference',150]]){
-     const bio=await page.locator('#'+id).innerText();
-     assert.equal(bio.trim().split(/\s+/).length,words);
-     const copy=page.locator(`[data-copy-bio="${id}"]`);
-     await copy.press('Enter');
-     await page.waitForFunction(()=>document.querySelector('[data-bio-status]').textContent.length>0);
-     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),bio.trim());
-    }
+   await check(label+' site map leads to the academic profile, research and full CV',async()=>{
+    const profile=en?'profile.html':'parcours.html';
+    await page.goto(base+'/'+prefix+(en?'site-map.html':'plan-du-site.html'));
+    assert.equal(await page.locator('main a[href^="'+profile+'#media"]').count(),0);
+    await page.locator('main a[href="'+profile+'"]').press('Enter');
+    assert.ok(page.url().endsWith('/'+prefix+profile));
+    assert.equal(await page.locator('main [data-copy-bio], main [data-bio-status]').count(),0);
+    assert.doesNotMatch(await page.locator('main').innerText(),/\b(?:50|150) (?:mots|words)\b/i);
+    assert.ok(await page.locator('main a[href="'+research+'#'+axis+'-3"]').isVisible());
+    assert.ok(await page.locator('main a[href$=".pdf"]').isVisible());
+    await page.locator('main a[href="cv.html"]').press('Enter');
+    assert.ok(page.url().endsWith('/'+prefix+'cv.html'));
+    assert.ok(await page.locator('main h1').isVisible());
    });
    await check(label+' language switch preserves corresponding page',async()=>{
-    for(const file of ['index.html',research,'publications.html',en?'projects.html':'projets.html',en?'teaching.html':'enseignement.html','contact.html']){
+    for(const file of ['index.html',research,'publications.html',en?'projects.html':'projets.html',en?'teaching.html':'enseignement.html',en?'profile.html':'parcours.html','contact.html']){
      await page.goto(base+'/'+prefix+file);await page.locator('.lang-link').click();assert.equal(await page.locator('html').getAttribute('lang'),en?'fr':'en');
      await page.locator('.lang-link').click();assert.equal(await page.locator('html').getAttribute('lang'),en?'en':'fr');
     }

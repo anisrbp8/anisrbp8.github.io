@@ -86,7 +86,6 @@ html[data-reading-theme] .flow-node::before{color:inherit!important}
 .placement-table td:last-child, .placement-table th:last-child { text-align: left; }
 .profile-links { display: grid; gap: .4rem; }
 .profile-links a { width: fit-content; min-height: 2.75rem; display: inline-flex; align-items: center; flex-wrap: wrap; gap: .3em; }
-button[data-copy-bio][hidden] { display: none; }
 
 /* Preserve legible profile links if the additional home stylesheet is unavailable. */
 .academic-links {display:flex;flex-wrap:wrap;gap:.25rem 1rem}
